@@ -1,0 +1,7 @@
+node_modules/
+.next/
+.env*
+# نص معايير سباهي محمي بالحقوق: لا يرفع على GitHub
+data-private/
+# ملاحظات داخلية للفريق: تبقى على الجهاز فقط
+HANDOFF.md
