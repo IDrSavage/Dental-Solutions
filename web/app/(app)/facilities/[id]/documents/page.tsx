@@ -57,8 +57,7 @@ export default function DocumentsPage() {
 
   return (
     <>
-      <PageHeader tabs={<FacilityNav id={id} />} title={fac.name} sub={t("الوثائق المطلوبة من دليل عملية الاعتماد", "Documents required by the accreditation process guide")} back={{ href: "/dashboard", label: t("لوحة المتابعة", "Dashboard") }}
-        actions={<button className="btn btn-ghost" onClick={() => window.print()}>{t("طباعة", "Print")}</button>} />
+      <PageHeader tabs={<FacilityNav id={id} />} title={fac.name} sub={t("الوثائق المطلوبة من دليل عملية الاعتماد", "Documents required by the accreditation process guide")} back={{ href: "/dashboard", label: t("لوحة المتابعة", "Dashboard") }} />
       <ErrorBox msg={err} />
       {docs.length === 0 ? (
         <Empty title={t("قائمة الوثائق لهذا النوع غير محمّلة بعد", "The document list for this facility type is not loaded yet")}>

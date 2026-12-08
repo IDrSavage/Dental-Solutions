@@ -54,7 +54,6 @@ export default function ReportPage() {
           {s.role !== "viewer" && missingActions.length > 0 && (
             <button className="btn btn-ghost" disabled={busy} onClick={createActions}>{t("إنشاء خطة عمل لكل الفجوات", "Create action items for all gaps")} ({missingActions.length})</button>
           )}
-          <button className="btn btn-primary" onClick={() => window.print()}>{t("طباعة / PDF", "Print / PDF")}</button>
         </div>
       </div>
       <ErrorBox msg={A.err} />

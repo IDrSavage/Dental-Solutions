@@ -68,10 +68,7 @@ export default function ActionsPage() {
   return (
     <>
       <PageHeader tabs={<FacilityNav id={id} />} title={fac?.name ?? ""} sub={t("خطة العمل التصحيحية", "Corrective action plan")} back={{ href: "/dashboard", label: t("لوحة المتابعة", "Dashboard") }}
-        actions={<>
-          <button className="btn btn-ghost" onClick={() => window.print()}>{t("طباعة", "Print")}</button>
-          {canEdit && <button className="btn btn-primary" onClick={() => setEdit({ ...blank })}>{t("+ بند جديد", "+ New item")}</button>}
-        </>} />
+        actions={canEdit && <button className="btn btn-primary" onClick={() => setEdit({ ...blank })}>{t("+ بند جديد", "+ New item")}</button>} />
       <ErrorBox msg={err} />
       <div className="no-print mb-4 flex flex-wrap gap-2 text-sm">
         {[["active", `${t("الحالية", "Current")} (${(counts.open ?? 0) + (counts.in_progress ?? 0)})`], ["done", `${t("المنجزة", "Done")} (${counts.done ?? 0})`],
