@@ -26,22 +26,22 @@ export default function SelfResult() {
   const answered = R.total - R.unanswered;
   const incomplete = R.unanswered > 0;
   const level =
-    R.overall == null ? { t: t("ما بدأت التقييم بعد", "You have not started the assessment yet"), c: "text-muted" }
-    : incomplete ? { t: t(`جاوبت على ${answered} من ${R.total} بند، والمستوى يظهر بعد ما تكمل`, `You answered ${answered} of ${R.total} items. Your level shows once you finish`), c: "text-muted" }
+    R.overall == null ? { t: t("لم تبدأ التقييم بعد", "You have not started the assessment yet"), c: "text-muted" }
+    : incomplete ? { t: t(`عدد البنود المُجاب عنها: ${answered} من ${R.total}، ويظهر المستوى بعد استكمال التقييم`, `You answered ${answered} of ${R.total} items. Your level shows once you finish`), c: "text-muted" }
     : R.overall >= threshold && coreGaps === 0 ? { t: t("ضمن حد الاعتماد مبدئياً", "Within the accreditation mark, provisionally"), c: "text-ok" }
-    : R.overall >= threshold ? { t: t("النسبة جيدة، لكن فيه معايير أساسية لازم تكتمل", "Good score, but some core standards must be completed"), c: "text-warn" }
+    : R.overall >= threshold ? { t: t("النسبة جيدة، غير أن هناك معايير أساسية يجب استكمالها", "Good score, but some core standards must be completed"), c: "text-warn" }
     : R.overall >= 50 ? { t: t("قريب من حد الاعتماد", "Close to the accreditation mark"), c: "text-warn" }
-    : { t: t("تحتاج عمل قبل الاعتماد", "Work is needed before accreditation"), c: "text-bad" };
+    : { t: t("تحتاج المنشأة إلى عمل قبل الاعتماد", "Work is needed before accreditation"), c: "text-bad" };
 
   return (
     <>
       <BackLink href="/portal" label={t("منشأتي", "My facility")} />
       <div className="mt-2 mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
         <div>
-          <div className="eyebrow">{t("مستوى الجاهزية · حسب تقييمك الذاتي", "Readiness level · based on your self-assessment")}</div>
+          <div className="eyebrow">{t("مستوى الجاهزية · بحسب تقييمك الذاتي", "Readiness level · based on your self-assessment")}</div>
           <h1 className="mt-1 text-2xl font-bold">{head.facilities?.name}</h1>
         </div>
-        <Link href={`/portal/assessment/${id}`} className="btn btn-ghost">{R.unanswered > 0 ? t("كمّل التقييم", "Continue the assessment") : t("عدّل إجاباتك", "Edit your answers")}</Link>
+        <Link href={`/portal/assessment/${id}`} className="btn btn-ghost">{R.unanswered > 0 ? t("استكمال التقييم", "Continue the assessment") : t("تعديل الإجابات", "Edit your answers")}</Link>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
@@ -57,7 +57,7 @@ export default function SelfResult() {
           {R.unanswered > 0 && (
             <div className="mt-6">
               <Notice tone="warn">
-                {t(`باقي ${R.unanswered} بند بدون إجابة${needs > 0 ? `، منها ${needs} علّمتها «يحتاج مستشار»` : ""}. البند اللي ما جاوبت عليه محسوب صفر، فالنسبة تطلع كل ما كمّلت، وما تعتبر مستواك النهائي إلا بعد اكتمال التقييم.`,
+                {t(`البنود المتبقية دون إجابة: ${R.unanswered}${needs > 0 ? `، منها ${needs} اخترت لها «يحتاج إلى مستشار»` : ""}. يُحتسب البند غير المُجاب عنه صفراً، ولذلك ترتفع النسبة كلما استكملت الإجابة، ولا تُعدّ مستواك النهائي إلا بعد اكتمال التقييم.`,
                   `${R.unanswered} items are still unanswered${needs > 0 ? `, ${needs} of them marked “Needs consultant”` : ""}. Unanswered items count as zero, so the score rises as you go and is not your final level until the assessment is complete.`)}
               </Notice>
             </div>
@@ -71,11 +71,11 @@ export default function SelfResult() {
           <Stat label={t("بنود مستوفاة", "Met")} value={full} tone="text-ok" />
           <Stat label={t("مستوفاة جزئياً", "Partially met")} value={partial} tone="text-warn" />
           <Stat label={t("غير مستوفاة", "Not met")} value={none} tone="text-bad" />
-          <Stat label={t("تحتاج مستشار", "Need a consultant")} value={needs} hint={coreGaps ? t(`${coreGaps} معيار أساسي غير مكتمل`, `${coreGaps} core standards incomplete`) : undefined} />
+          <Stat label={t("تحتاج إلى مستشار", "Need a consultant")} value={needs} hint={coreGaps ? t(`معايير أساسية غير مكتملة: ${coreGaps}`, `${coreGaps} core standards incomplete`) : undefined} />
         </StatRow>
       </div>
 
-      <SectionTitle>{t("حسب المجال", "By area")}</SectionTitle>
+      <SectionTitle>{t("بحسب المجال", "By area")}</SectionTitle>
       <div className="card divide-y divide-line">
         {R.byChapter.filter((c) => c.applicable).map((c) => (
           <div key={c.chapter.id} className="grid items-center gap-x-6 gap-y-1.5 px-5 py-3.5 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_5rem]">
@@ -83,7 +83,7 @@ export default function SelfResult() {
             <Bar value={c.pct} threshold={threshold} />
             <div className="text-[13px] sm:text-end">
               <Pct value={c.pct} threshold={threshold} />
-              {c.unanswered > 0 && <span className="ms-2 text-[11px] text-muted">{t("باقي", "Left")} {c.unanswered}</span>}
+              {c.unanswered > 0 && <span className="ms-2 text-[11px] text-muted">{t("المتبقي", "Left")} {c.unanswered}</span>}
             </div>
           </div>
         ))}

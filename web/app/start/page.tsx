@@ -25,5 +25,5 @@ export default function Start() {
       router.replace(office === false ? "/setup" : "/register");
     })();
   }, [router]);
-  return <div className="grid min-h-screen place-items-center text-muted">{err || t("جاري التحميل...", "Loading...")}</div>;
+  return <div className="grid min-h-screen place-items-center text-muted">{err || t("جارٍ التحميل...", "Loading...")}</div>;
 }

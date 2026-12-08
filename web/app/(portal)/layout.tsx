@@ -16,8 +16,8 @@ function Shell({ children }: { children: React.ReactNode }) {
           <Link href="/portal" className="shrink-0"><Brand /></Link>
           <div className="ms-auto flex items-center gap-4">
             {WHATSAPP && (
-              <a href={waLink(t(`السلام عليكم، معك ${c.fullName} من ${c.facilities[0]?.name ?? c.clientName}`, `Hello, this is ${c.fullName} from ${c.facilities[0]?.name ?? c.clientName}`))} target="_blank" rel="noopener noreferrer"
-                className="hidden text-[13px] font-semibold text-brand-700 hover:underline sm:block">{t("تواصل واتساب", "WhatsApp us")}</a>
+              <a href={waLink(t(`السلام عليكم، معكم ${c.fullName} من ${c.facilities[0]?.name ?? c.clientName}`, `Hello, this is ${c.fullName} from ${c.facilities[0]?.name ?? c.clientName}`))} target="_blank" rel="noopener noreferrer"
+                className="hidden text-[13px] font-semibold text-brand-700 hover:underline sm:block">{t("التواصل عبر واتساب", "WhatsApp us")}</a>
             )}
             <div className="hidden text-end leading-tight sm:block">
               <div className="text-[13px] font-semibold">{c.fullName}</div>
@@ -25,7 +25,7 @@ function Shell({ children }: { children: React.ReactNode }) {
             </div>
             <LangToggle />
             <button className="border border-line-strong px-3 py-1 text-xs font-semibold text-muted hover:border-ink hover:text-ink"
-              onClick={() => supabase().auth.signOut()}>{t("خروج", "Sign out")}</button>
+              onClick={() => supabase().auth.signOut()}>{t("تسجيل الخروج", "Sign out")}</button>
           </div>
         </div>
       </header>

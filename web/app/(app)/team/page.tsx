@@ -29,7 +29,7 @@ export default function TeamPage() {
     setErr(""); setOk("");
     const { error } = await supabase().rpc("add_org_member", { p_org: s.orgId, p_email: email, p_role: role });
     if (error) return setErr(errMsg(error));
-    setOk(t("تمت الإضافة. عيّنه بعدها على المنشآت من صفحة كل منشأة.", "Added. Next, assign them to facilities from each facility page.")); setEmail(""); load();
+    setOk(t("تمت الإضافة. عيّنه بعد ذلك على المنشآت من صفحة كل منشأة.", "Added. Next, assign them to facilities from each facility page.")); setEmail(""); load();
   }
 
   async function changeRole(uid: string, r: string) {
@@ -37,7 +37,7 @@ export default function TeamPage() {
     if (error) setErr(errMsg(error)); load();
   }
   async function remove(uid: string) {
-    if (!confirm(t("إزالة العضو من المكتب؟ يفقد الوصول لكل المنشآت.", "Remove this member from the office? They lose access to all facilities."))) return;
+    if (!confirm(t("هل تريد إزالة العضو من المكتب؟ سيفقد الوصول إلى جميع المنشآت.", "Remove this member from the office? They lose access to all facilities."))) return;
     const { error } = await supabase().from("org_members").delete().eq("org_id", s.orgId).eq("user_id", uid);
     if (error) setErr(errMsg(error)); load();
   }
@@ -66,7 +66,7 @@ export default function TeamPage() {
       {owner && (
         <form onSubmit={add} className="card space-y-3 p-5">
           <div className="display font-bold">{t("إضافة عضو", "Add a member")}</div>
-          <p className="text-xs text-muted">{t("الشخص يسجّل حساباً في المنصة أولاً بنفس البريد، ثم تضيفه هنا.", "The person signs up on the platform first with the same email, then you add them here.")}</p>
+          <p className="text-xs text-muted">{t("يسجّل الشخص حساباً في المنصة أولاً بالبريد نفسه، ثم تضيفه هنا.", "The person signs up on the platform first with the same email, then you add them here.")}</p>
           <div className="flex flex-wrap gap-2">
             <input className="input en min-w-60 flex-1" type="email" required placeholder="email@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
             <select className="input w-auto" value={role} onChange={(e) => setRole(e.target.value)}>
@@ -74,7 +74,7 @@ export default function TeamPage() {
             </select>
             <button className="btn btn-primary">{t("إضافة", "Add")}</button>
           </div>
-          <div className="text-xs text-muted">{t("المدير: يدير كل شيء ويشوف كل المنشآت، ويقدر يكون أكثر من مدير. المستشار: يقيّم المنشآت المعيّن عليها. المشاهد: قراءة فقط.", "Manager: runs everything and sees all facilities, and there can be more than one. Consultant: assesses the facilities assigned to them. Viewer: read only.")}</div>
+          <div className="text-xs text-muted">{t("المدير: يدير كل شيء ويطّلع على جميع المنشآت، ويمكن أن يكون للمكتب أكثر من مدير. المستشار: يقيّم المنشآت المعيَّن عليها. المشاهد: للقراءة فقط.", "Manager: runs everything and sees all facilities, and there can be more than one. Consultant: assesses the facilities assigned to them. Viewer: read only.")}</div>
         </form>
       )}
     </div>

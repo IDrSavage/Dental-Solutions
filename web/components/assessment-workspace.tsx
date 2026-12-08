@@ -40,7 +40,7 @@ export function AssessmentWorkspace({ id, userId, canEdit, mode, backHref, repor
     return m;
   }, [A.subs]);
 
-  if (!A.loaded) return A.err ? <ErrorBox msg={A.err} /> : <Loading text={t("جاري تحميل المعايير...", "Loading the standards...")} />;
+  if (!A.loaded) return A.err ? <ErrorBox msg={A.err} /> : <Loading text={t("جارٍ تحميل المعايير...", "Loading the standards...")} />;
   const head = A.head!, prog = head.standard_programs!, R = A.readiness!;
   const selfAsm = !!head.by_client;
   let needs = 0;
@@ -84,7 +84,7 @@ export function AssessmentWorkspace({ id, userId, canEdit, mode, backHref, repor
     }, { onConflict: "assessment_id,substandard_id" }).select("id").single();
     setSaving((n) => n - 1);
     if (error) {
-      A.setErr(t("لم يتم الحفظ: ", "Not saved: ") + errMsg(error));
+      A.setErr(t("تعذّر الحفظ: ", "Not saved: ") + errMsg(error));
       const back = new Map(A.responses); if (prev) back.set(sub.id, prev); else back.delete(sub.id); A.setResponses(back);
     } else if (data && !prev?.id) {
       A.setResponses((cur) => { const c = new Map(cur); const r = c.get(sub.id); if (r) c.set(sub.id, { ...r, id: data.id }); return c; });
@@ -145,12 +145,12 @@ export function AssessmentWorkspace({ id, userId, canEdit, mode, backHref, repor
             <Verdict pass={R.wouldPass} hasData={R.overall != null} incomplete={R.unanswered > 0} />
           </div>
           <div className="min-w-40 flex-1">
-            <div className="flex justify-between text-xs text-muted"><span>{t(`تم تقييم ${answered} من ${R.total}`, `${answered} of ${R.total} assessed`)}{needs > 0 && t(` · ${needs} يحتاج مستشار`, ` · ${needs} need a consultant`)}</span>
-              <span>{saving > 0 ? t("جاري الحفظ...", "Saving...") : t("محفوظ", "Saved")}</span></div>
+            <div className="flex justify-between text-xs text-muted"><span>{t(`تم تقييم ${answered} من ${R.total}`, `${answered} of ${R.total} assessed`)}{needs > 0 && t(` · تحتاج إلى مستشار: ${needs}`, ` · ${needs} need a consultant`)}</span>
+              <span>{saving > 0 ? t("جارٍ الحفظ...", "Saving...") : t("محفوظ", "Saved")}</span></div>
             <Bar value={R.total ? Math.round((100 * answered) / R.total) : 0} threshold={0} className="mt-1.5" />
           </div>
           <div className="flex gap-2">
-            <Link href={reportHref} className={client ? "btn btn-primary" : "btn btn-ghost"}>{client ? t("شوف مستواك", "See your level") : t("تقرير الفجوات", "Gap report")}</Link>
+            <Link href={reportHref} className={client ? "btn btn-primary" : "btn btn-ghost"}>{client ? t("عرض مستوى الجاهزية", "See your level") : t("تقرير الفجوات", "Gap report")}</Link>
             {canEdit && !client && (head.status === "completed"
               ? <button className="btn btn-ghost" onClick={() => setStatus("in_progress")}>{t("إعادة فتح", "Reopen")}</button>
               : <button className="btn btn-primary" onClick={() => setStatus("completed")}>{t("إنهاء التقييم", "Finish assessment")}</button>)}
@@ -177,7 +177,7 @@ export function AssessmentWorkspace({ id, userId, canEdit, mode, backHref, repor
                     {c.applicable && <Pct value={c.pct} threshold={threshold} className="text-sm" />}
                   </div>
                   {c.applicable && <Bar value={c.pct} threshold={threshold} className="mt-1.5" />}
-                  {c.applicable && c.unanswered > 0 && <div className="mt-1 text-[11px] text-muted">{t("متبقي", "Remaining")} {c.unanswered}</div>}
+                  {c.applicable && c.unanswered > 0 && <div className="mt-1 text-[11px] text-muted">{t("المتبقي", "Remaining")} {c.unanswered}</div>}
                 </button>
                 {canEdit && (
                   <label className="mt-1.5 flex cursor-pointer items-center gap-1.5 text-[11px] text-muted">
@@ -198,16 +198,16 @@ export function AssessmentWorkspace({ id, userId, canEdit, mode, backHref, repor
               {A.chapters.map((c) => <option key={c.id} value={c.id}>{c.code} {ct(c.title_ar, c.title_en).text}</option>)}
             </select>
             <div className="seg">
-              {([["all", t("الكل", "All")], ["todo", t("بدون تقييم", "Unanswered")], ["gaps", t("الفجوات", "Gaps")], ...(selfAsm ? [["needs", t("يحتاج مستشار", "Needs consultant")]] as const : [])] as const).map(([k, l]) => (
+              {([["all", t("الكل", "All")], ["todo", t("دون تقييم", "Unanswered")], ["gaps", t("الفجوات", "Gaps")], ...(selfAsm ? [["needs", t("يحتاج إلى مستشار", "Needs consultant")]] as const : [])] as const).map(([k, l]) => (
                 <button key={k} onClick={() => setFilter(k)} aria-pressed={filter === k}>{l}</button>
               ))}
             </div>
             <input className="input max-w-xs" placeholder={t("ابحث برمز المعيار أو بكلمة", "Search by standard code or a word")} value={q} onChange={(e) => setQ(e.target.value)} />
-            {searching && <span className="text-xs text-muted">{t("البحث والفلاتر تشمل كل الفصول المنطبقة", "Search and filters cover all applicable chapters")}</span>}
+            {searching && <span className="text-xs text-muted">{t("يشمل البحث والتصفية جميع الفصول المنطبقة", "Search and filters cover all applicable chapters")}</span>}
           </div>
 
           {!searching && currentChapter && A.applicable.get(currentChapter) === false && (
-            <div className="card mb-4 p-4 text-sm text-muted">{t("هذا الفصل محدد إنه لا ينطبق على المنشأة، ولا يدخل في حساب النسبة.", "This chapter is marked as not applicable to the facility and is left out of the score.")}</div>
+            <div className="card mb-4 p-4 text-sm text-muted">{t("هذا الفصل محدَّد على أنه لا ينطبق على المنشأة، ولا يدخل في احتساب النسبة.", "This chapter is marked as not applicable to the facility and is left out of the score.")}</div>
           )}
 
           <div className="space-y-4">
@@ -222,8 +222,8 @@ export function AssessmentWorkspace({ id, userId, canEdit, mode, backHref, repor
                     <div className="min-w-0">
                       <div className="mb-1 flex items-center gap-2">
                         <span className="code font-semibold text-brand-700">{st.code}</span>
-                        {st.is_core && <span className="chip bg-bad-soft text-bad">{t("أساسي: لازم كامل", "Core: must be fully met")}</span>}
-                        {prog.min_standard_pct != null && sc.max > 0 && (sc.scoredPct ?? 0) < prog.min_standard_pct && <span className="chip bg-bad-soft text-bad">{t(`تحت ${prog.min_standard_pct}٪`, `Below ${prog.min_standard_pct}%`)}</span>}
+                        {st.is_core && <span className="chip bg-bad-soft text-bad">{t("أساسي: يجب استيفاؤه كاملاً", "Core: must be fully met")}</span>}
+                        {prog.min_standard_pct != null && sc.max > 0 && (sc.scoredPct ?? 0) < prog.min_standard_pct && <span className="chip bg-bad-soft text-bad">{t(`أقل من ${prog.min_standard_pct}٪`, `Below ${prog.min_standard_pct}%`)}</span>}
                       </div>
                       <p className={`${stmt.cls} text-[15px] font-semibold leading-relaxed`}>{stmt.text}</p>
                       {expl.text && (
@@ -282,8 +282,8 @@ function SubRow({ sub, st, r, canEdit, hasAction, client, selfAsm, onScore, onNe
             <span className="code text-[13px] font-semibold text-ink">{sub.code}</span>
             {sub.evidence_methods.map((e) => <span key={e} className="chip bg-canvas text-muted">{L.EVIDENCE[e]}</span>)}
             {r?.note && <span className="chip bg-brand-50 text-brand-700">{t("ملاحظة", "Note")}</span>}
-            {!client && r?.needs_consultant && <span className="chip bg-accent-100 text-accent">{t("العميل طلب مستشار", "Client asked for a consultant")}</span>}
-            {hasAction && <span className="chip bg-warn-soft text-warn">{t("في خطة العمل", "In the action plan")}</span>}
+            {!client && r?.needs_consultant && <span className="chip bg-accent-100 text-accent">{t("طلب العميل مستشاراً", "Client asked for a consultant")}</span>}
+            {hasAction && <span className="chip bg-warn-soft text-warn">{t("ضمن خطة العمل", "In the action plan")}</span>}
           </div>
           <p className={`${txt.cls} mt-1 text-sm leading-relaxed`}>{txt.text}</p>
         </div>
@@ -300,14 +300,14 @@ function SubRow({ sub, st, r, canEdit, hasAction, client, selfAsm, onScore, onNe
           {selfAsm && (
             <button disabled={!canEdit} onClick={onNeeds}
               className={`rounded-sm border px-2.5 py-1 text-xs font-semibold transition ${r?.needs_consultant ? "border-accent bg-accent text-white" : "border-dashed border-line-strong bg-paper text-muted hover:border-accent hover:text-accent"}`}>
-              {t("يحتاج مستشار", "Needs consultant")}
+              {t("يحتاج إلى مستشار", "Needs consultant")}
             </button>
           )}
         </div>
       </div>
       <div dir={dir} className="mt-2 flex flex-wrap gap-4 text-xs">
         <button className="font-semibold text-brand-700 hover:underline" onClick={() => setOpen(!open)}>{open ? t("إخفاء التفاصيل", "Hide details") : t("ملاحظة ووثيقة", "Note and document")}</button>
-        {canEdit && !client && isGap && !hasAction && <button className="font-semibold text-warn hover:underline" onClick={onAction}>{t("+ أضف لخطة العمل", "+ Add to action plan")}</button>}
+        {canEdit && !client && isGap && !hasAction && <button className="font-semibold text-warn hover:underline" onClick={onAction}>{t("+ إضافة إلى خطة العمل", "+ Add to action plan")}</button>}
       </div>
       {open && (
         <div className="mt-3 grid gap-3 border border-line bg-canvas p-3 md:grid-cols-3">

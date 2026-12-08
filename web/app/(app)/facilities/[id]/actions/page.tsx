@@ -5,7 +5,7 @@ import { errMsg, supabase } from "@/lib/supabase";
 import { useSession } from "@/components/session";
 import { Empty, ErrorBox, Loading, Modal, PageHeader } from "@/components/ui";
 import { FacilityNav } from "@/components/facility-nav";
-import { daysUntil } from "@/lib/labels";
+import { daysAr, daysUntil } from "@/lib/labels";
 import { useLang } from "@/components/lang";
 
 type Item = {
@@ -77,7 +77,7 @@ export default function ActionsPage() {
         ))}
         {overdue > 0 && <span className="chip self-center bg-bad-soft text-bad">{overdue} {t("متأخر", "overdue")}</span>}
       </div>
-      {shown.length === 0 ? <Empty title={t("لا توجد بنود", "No items")}>{t("أنشئ البنود من تقرير الفجوات بضغطة، أو أضف بنداً يدوياً.", "Create items from the gap report in one click, or add one by hand.")}</Empty> : (
+      {shown.length === 0 ? <Empty title={t("لا توجد بنود", "No items")}>{t("أنشئ البنود من تقرير الفجوات بضغطة واحدة، أو أضف بنداً يدوياً.", "Create items from the gap report in one click, or add one by hand.")}</Empty> : (
         <div className="card overflow-x-auto">
           <table className="tbl">
             <thead><tr>
@@ -98,7 +98,7 @@ export default function ActionsPage() {
                     </td>
                     <td className="text-xs">{it.owner_name ?? "-"}{it.owner_role && <div className="text-muted">{it.owner_role}</div>}</td>
                     <td><span className={`chip ${PR_TONE[it.priority]}`}>{L.PRIORITY[it.priority]}</span></td>
-                    <td className={`whitespace-nowrap text-xs ${late ? "font-semibold text-bad" : ""}`}>{fmtDate(it.due_date)}{late && <div>{t(`متأخر ${-d!} يوم`, `${-d!} days overdue`)}</div>}</td>
+                    <td className={`whitespace-nowrap text-xs ${late ? "font-semibold text-bad" : ""}`}>{fmtDate(it.due_date)}{late && <div>{t(`متأخر ${daysAr(-d!)}`, `${-d!} days overdue`)}</div>}</td>
                     <td>
                       {canEdit ? (
                         <select className={`rounded-sm border-0 px-2 py-1 text-xs font-semibold ${ST_TONE[it.status]}`} value={it.status} onChange={(e) => quickStatus(it, e.target.value)}>

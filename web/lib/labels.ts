@@ -13,14 +13,14 @@ const AR = {
     personnel_file: "ملف موظف", tour: "جولة",
   } as Map,
   ASSESSMENT_TYPE: { baseline: "تقييم مبدئي", follow_up: "متابعة", mock_survey: "مسح تجريبي" } as Map,
-  ASSESSMENT_STATUS: { draft: "مسودة", in_progress: "جاري", completed: "مكتمل", archived: "مؤرشف" } as Map,
+  ASSESSMENT_STATUS: { draft: "مسودة", in_progress: "جارٍ", completed: "مكتمل", archived: "مؤرشف" } as Map,
   DOC_STATUS: { exists: "موجودة", needs_update: "تحتاج تحديث", missing: "غير موجودة" } as Map,
-  ACTION_STATUS: { open: "مفتوح", in_progress: "قيد التنفيذ", done: "منجز", verified: "تم التحقق", cancelled: "ملغي" } as Map,
-  PRIORITY: { critical: "حرج", high: "عالي", medium: "متوسط", low: "منخفض" } as Map,
+  ACTION_STATUS: { open: "مفتوح", in_progress: "قيد التنفيذ", done: "منجز", verified: "تم التحقق", cancelled: "ملغى" } as Map,
+  PRIORITY: { critical: "حرج", high: "عالٍ", medium: "متوسط", low: "منخفض" } as Map,
   POLICY_STATUS: { draft: "مسودة", approved: "معتمدة", needs_review: "تحتاج مراجعة", retired: "ملغاة" } as Map,
   ROLE: { owner: "مدير", consultant: "مستشار", viewer: "مشاهد" } as Map,
   DOC_SOURCE: { offsite: "ترسل قبل الزيارة", binder1: "الملف 1", binder2: "الملف 2" } as Map,
-  REQUEST_KIND: { visit: "زيارة تقييم", upgrade: "الوصول للاعتماد", consult: "استفسار" } as Map,
+  REQUEST_KIND: { visit: "زيارة تقييم", upgrade: "الوصول إلى الاعتماد", consult: "استفسار" } as Map,
   REQUEST_STATUS: { new: "جديد", contacted: "تم التواصل", scheduled: "تم تحديد موعد", done: "منجز", closed: "مغلق" } as Map,
 };
 
@@ -65,6 +65,16 @@ export function fmtDate(d: string | null | undefined, lang: Lang = "ar") {
 export function daysUntil(d?: string | null) {
   if (!d) return null;
   return Math.ceil((new Date(d).getTime() - Date.now()) / 86400000);
+}
+
+/** عدد الأيام بصيغة عربية سليمة: يوم واحد، يومين، 5 أيام، 20 يوماً، 100 يوم */
+export function daysAr(n: number) {
+  const a = Math.abs(n), h = a % 100;
+  if (a === 1) return "يوم واحد";
+  if (a === 2) return "يومين";
+  if (h >= 3 && h <= 10) return `${a} أيام`;
+  if (h >= 11) return `${a} يوماً`;
+  return `${a} يوم`;
 }
 
 /** 966551234567 → 055 123 4567 */

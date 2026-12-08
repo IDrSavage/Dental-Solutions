@@ -62,7 +62,7 @@ export default function LibraryPage() {
       </div>
       {prog && (
         <div className="card mb-4 p-4 text-sm text-muted">
-          {t(`${prog.edition} - النجاح من ${prog.pass_threshold_pct}٪${prog.core_must_be_full ? " - المعايير الأساسية لازم كاملة" : ""}${prog.min_standard_pct != null ? ` - ما في معيار تحت ${prog.min_standard_pct}٪` : ""} - ${standards.length} معيار، ${subs.length} معيار فرعي`,
+          {t(`${prog.edition} - حد الاجتياز ${prog.pass_threshold_pct}٪${prog.core_must_be_full ? " - يجب استيفاء المعايير الأساسية كاملة" : ""}${prog.min_standard_pct != null ? ` - لا تقل نسبة أي معيار عن ${prog.min_standard_pct}٪` : ""} - المعايير: ${standards.length}، المعايير الفرعية: ${subs.length}`,
             `${prog.edition} - pass mark ${prog.pass_threshold_pct}%${prog.core_must_be_full ? " - core standards must be fully met" : ""}${prog.min_standard_pct != null ? ` - no standard below ${prog.min_standard_pct}%` : ""} - ${standards.length} standards, ${subs.length} sub-standards`)}
         </div>
       )}
@@ -74,7 +74,7 @@ export default function LibraryPage() {
           </button>
         ))}
       </div>
-      <input className="input mb-4 max-w-md" placeholder={t("بحث في كل المعايير (رمز أو كلمة)", "Search all standards (code or a word)")} value={q} onChange={(e) => setQ(e.target.value)} />
+      <input className="input mb-4 max-w-md" placeholder={t("البحث في جميع المعايير (رمز أو كلمة)", "Search all standards (code or a word)")} value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="space-y-4">
         {shown.map((st) => {
           const stmt = ct(st.statement_ar, st.statement_en), expl = ct(st.explanation_ar, st.explanation_en);

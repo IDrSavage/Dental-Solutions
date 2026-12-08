@@ -42,17 +42,17 @@ export default function ReportPage() {
     const { error } = await supabase().from("action_items").insert(rows);
     setBusy(false);
     if (error) return A.setErr(errMsg(error));
-    setDone(t(`تمت إضافة ${rows.length} بند لخطة العمل`, `${rows.length} items added to the action plan`));
+    setDone(t(`تمت إضافة البنود إلى خطة العمل، وعددها ${rows.length}`, `${rows.length} items added to the action plan`));
     A.reload();
   }
 
   return (
     <div className="mx-auto max-w-5xl">
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2">
-        <BackLink href={`/assessments/${id}`} label={t("العودة للتقييم", "Back to the assessment")} />
+        <BackLink href={`/assessments/${id}`} label={t("العودة إلى التقييم", "Back to the assessment")} />
         <div className="flex gap-2">
           {s.role !== "viewer" && missingActions.length > 0 && (
-            <button className="btn btn-ghost" disabled={busy} onClick={createActions}>{t("إنشاء خطة عمل لكل الفجوات", "Create action items for all gaps")} ({missingActions.length})</button>
+            <button className="btn btn-ghost" disabled={busy} onClick={createActions}>{t("إنشاء خطة عمل لجميع الفجوات", "Create action items for all gaps")} ({missingActions.length})</button>
           )}
         </div>
       </div>
@@ -81,13 +81,13 @@ export default function ReportPage() {
         </div>
         <Bar value={R.overall} threshold={threshold} className="mt-5 h-2" />
         <div className="mt-2 text-xs text-muted">
-          {t(`حد النجاح ${threshold}٪${prog.core_must_be_full ? " + كل المعايير الأساسية مستوفاة بالكامل" : ""}${prog.min_standard_pct != null ? ` + ما في معيار تحت ${prog.min_standard_pct}٪` : ""}. الحساب = مجموع الدرجات ÷ الحد الأعلى لكل المعايير الفرعية المنطبقة، وغير المقيَّم يُحسب صفراً.`,
+          {t(`حد الاجتياز ${threshold}٪${prog.core_must_be_full ? " مع استيفاء جميع المعايير الأساسية بالكامل" : ""}${prog.min_standard_pct != null ? ` وألا تقل نسبة أي معيار عن ${prog.min_standard_pct}٪` : ""}. تُحتسب النسبة بقسمة مجموع الدرجات على الحد الأعلى لجميع المعايير الفرعية المنطبقة، ويُحتسب غير المقيَّم صفراً.`,
             `Pass mark ${threshold}%${prog.core_must_be_full ? " + all core standards fully met" : ""}${prog.min_standard_pct != null ? ` + no standard below ${prog.min_standard_pct}%` : ""}. Score = total points ÷ the maximum for all applicable sub-standards; unassessed items count as zero.`)}
         </div>
         {R.unanswered > 0 && R.overall != null && (
           <div className="mt-4 border-s-2 border-warn bg-warn-soft p-4 text-sm">
             <span className="font-bold text-warn">{t("التقييم غير مكتمل: ", "Assessment incomplete: ")}</span>
-            {t(`${R.unanswered} معيار فرعي من ${R.total} بدون تقييم ومحسوب صفراً. النسبة تطلع مع كل بند يتقيّم، والقرار النهائي يظهر بعد اكتمال التقييم.`,
+            {t(`المعايير الفرعية غير المقيَّمة: ${R.unanswered} من ${R.total}، وتُحتسب صفراً. ترتفع النسبة مع كل بند يُقيَّم، ويظهر القرار النهائي بعد اكتمال التقييم.`,
               `${R.unanswered} of ${R.total} sub-standards are unanswered and count as zero. The score rises with each assessed item, and the final decision shows once the assessment is complete.`)}
           </div>
         )}
@@ -103,12 +103,12 @@ export default function ReportPage() {
       <StatRow>
         <Stat label={t("غير مستوفى (0)", "Not met (0)")} value={zero.length} tone="text-bad" />
         <Stat label={t("مستوفى جزئياً (1)", "Partially met (1)")} value={partial.length} tone="text-warn" />
-        <Stat label={t("معايير أساسية ناقصة", "Core standards incomplete")} value={R.coreGaps.length} tone={R.coreGaps.length ? "text-bad" : "text-ok"} />
-        <Stat label={t("بدون تقييم", "Unanswered")} value={R.unanswered} hint={t(`من ${R.total} معيار فرعي`, `of ${R.total} sub-standards`)} />
+        <Stat label={t("معايير أساسية غير مكتملة", "Core standards incomplete")} value={R.coreGaps.length} tone={R.coreGaps.length ? "text-bad" : "text-ok"} />
+        <Stat label={t("دون تقييم", "Unanswered")} value={R.unanswered} hint={t(`من إجمالي ${R.total}`, `of ${R.total} sub-standards`)} />
       </StatRow>
 
       <div className="card mb-6 p-6">
-        <h2 className="mb-4 text-[15px] font-bold">{t("الجاهزية حسب الفصل", "Readiness by chapter")}</h2>
+        <h2 className="mb-4 text-[15px] font-bold">{t("الجاهزية بحسب الفصل", "Readiness by chapter")}</h2>
         <div className="space-y-3">
           {R.byChapter.map((c) => (
             <div key={c.chapter.id} className="grid grid-cols-[minmax(0,14rem)_1fr_4rem] items-center gap-3 text-sm">
@@ -132,7 +132,7 @@ export default function ReportPage() {
             ))}
             {R.belowMin.filter((x) => !R.coreGaps.includes(x)).map((x) => (
               <div key={"m" + x.standard.id} className="flex items-start gap-3">
-                <span className="chip bg-bad-soft text-bad">{t(`تحت ${prog.min_standard_pct}٪`, `Below ${prog.min_standard_pct}%`)}</span><span className="code font-semibold">{x.standard.code}</span>
+                <span className="chip bg-bad-soft text-bad">{t(`أقل من ${prog.min_standard_pct}٪`, `Below ${prog.min_standard_pct}%`)}</span><span className="code font-semibold">{x.standard.code}</span>
                 <span className={`${ct(x.standard.statement_ar, x.standard.statement_en).cls} flex-1 text-muted`}>{ct(x.standard.statement_ar, x.standard.statement_en).text}</span><Pct value={x.pct} threshold={threshold} />
               </div>
             ))}

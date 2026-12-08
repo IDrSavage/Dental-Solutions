@@ -9,36 +9,36 @@ type Pair = [string, string];
 const P = (ar: Pair, en: Pair) => ({ ar, en });
 
 const SERVICES = [
-  P(["تقييم الجاهزية", "تقييم شامل للمنشأة على معايير سباهي الخاصة بنوعها، ونسبة جاهزية محسوبة بنفس قواعد قرار الاعتماد."],
+  P(["تقييم الجاهزية", "تقييم شامل للمنشأة وفق معايير سباهي الخاصة بنوعها، مع نسبة جاهزية تُحتسب بقواعد قرار الاعتماد نفسها."],
     ["Readiness assessment", "A full assessment of your facility against the CBAHI standards for its type, with a readiness score calculated by the same rules as the accreditation decision."]),
-  P(["خطة سد الفجوات", "كل نقص يتحول إلى مهمة واضحة: وش المطلوب، ومين المسؤول، ومتى تنتهي."],
+  P(["خطة سد الفجوات", "يتحوّل كل نقص إلى مهمة محددة: المطلوب إنجازه، والمسؤول عنه، وموعد إتمامه."],
     ["Gap closure plan", "Every gap becomes a clear task: what is needed, who owns it, and when it is due."]),
-  P(["الوثائق والسياسات", "نجهّز معكم السياسات والإجراءات والسجلات المطلوبة، ونرتبها مثل ما يطلبها المقيّم."],
+  P(["الوثائق والسياسات", "نُعِدّ معكم السياسات والإجراءات والسجلات المطلوبة، ونرتّبها وفق ما يطلبه المقيّم."],
     ["Documents and policies", "We prepare the required policies, procedures and records with you, organised the way the surveyor asks for them."]),
-  P(["تأهيل الفريق", "تدريب الكادر على المتطلبات اليومية وعلى الأسئلة المتوقعة يوم الزيارة."],
+  P(["تأهيل الفريق", "تدريب العاملين على المتطلبات اليومية وعلى الأسئلة المتوقعة يوم الزيارة."],
     ["Team preparation", "Staff training on the daily requirements and on the questions to expect on survey day."]),
-  P(["الزيارة التجريبية", "محاكاة كاملة لزيارة الاعتماد قبل موعدها، عشان ما تكون الزيارة الحقيقية أول تجربة."],
+  P(["الزيارة التجريبية", "محاكاة كاملة لزيارة الاعتماد قبل موعدها، حتى لا تكون الزيارة الفعلية أول تجربة للمنشأة."],
     ["Mock survey", "A full rehearsal of the accreditation visit ahead of time, so the real visit is not your first."]),
-  P(["المتابعة حتى الاعتماد", "نتابع التقدم معكم خطوة بخطوة إلى يوم الزيارة."],
+  P(["المتابعة حتى الاعتماد", "نتابع التقدّم معكم خطوة بخطوة حتى يوم الزيارة."],
     ["Follow-up to accreditation", "We track progress with you step by step until survey day."]),
 ];
 
 const STEPS = [
-  P(["سجّل منشأتك", "حساب لمنشأتك على المنصة خلال دقائق."], ["Register your facility", "An account for your facility in minutes."]),
-  P(["قيّم نفسك", "عبّ اللي تعرفه، واللي ما تقدر تحكم عليه علّمه «يحتاج مستشار»."],
-    ["Assess yourself", "Answer what you know, and mark what you cannot judge as “Needs consultant”."]),
-  P(["اعرف مستواك", "تشوف نسبة جاهزيتك الحالية، وكم باقي لك توصل للاعتماد."],
+  P(["تسجيل المنشأة", "إنشاء حساب للمنشأة على المنصة خلال دقائق."], ["Register your facility", "Create an account for your facility in minutes."]),
+  P(["التقييم الذاتي", "تجيبون عن بنود المعايير بحسب واقع منشأتكم، وما يتعذّر عليكم الحكم فيه تختارون له «يحتاج إلى مستشار» ليستكمله فريقنا."],
+    ["Self-assessment", "Answer the standard items as they apply to your facility, and mark anything you cannot judge as “Needs consultant” for our team to complete."]),
+  P(["معرفة مستوى الجاهزية", "تظهر لكم نسبة الجاهزية الحالية، والمسافة المتبقية لبلوغ حد الاعتماد."],
     ["See your level", "See your current readiness score and how far you are from accreditation."]),
-  P(["نوصلك للاعتماد", "نزوركم ونكمل التقييم، ونقدم لكم خطة وعرضاً على قد الشغل المطلوب."],
-    ["We take you there", "We visit, complete the assessment, and give you a plan and a quote sized to the work needed."]),
+  P(["الوصول إلى الاعتماد", "يزور فريقنا منشأتكم ويستكمل التقييم، ثم يقدّم لكم خطة عمل وعرضاً."],
+    ["We take you there", "We visit, complete the assessment, and give you a plan and a quote."]),
 ];
 
 const WHY = [
-  P(["من داخل القطاع", "نعرف تفاصيل العمل اليومي في العيادة، فنطلب منكم اللي يناسب واقعكم مو قوائم نظرية."],
+  P(["من داخل القطاع", "نعرف تفاصيل العمل اليومي في العيادة، فنطلب منكم ما يناسب واقعكم لا قوائم نظرية."],
     ["From inside the field", "We know the daily work of a clinic, so we ask for what fits your reality, not theoretical checklists."]),
-  P(["نفس منهجية الاعتماد", "نقيس الجاهزية بنفس قواعد قرار الاعتماد، فالنسبة اللي تشوفها تعني شي فعلاً."],
+  P(["منهجية الاعتماد نفسها", "نقيس الجاهزية بقواعد قرار الاعتماد نفسها، فتكون النسبة التي تظهر لكم ذات دلالة فعلية."],
     ["The same method as accreditation", "We measure readiness by the same rules as the accreditation decision, so the score you see actually means something."]),
-  P(["كل شي محفوظ ومتابَع", "تقييماتكم وتقدّمكم في منصة واحدة تشوفونها وقت ما تبغون."],
+  P(["كل شيء محفوظ ومتابَع", "تقييماتكم وتقدّمكم في منصة واحدة تطّلعون عليها في أي وقت."],
     ["Everything saved and tracked", "Your assessments and progress live in one platform you can open any time."]),
 ];
 
@@ -65,8 +65,8 @@ export default function Landing() {
           </nav>
           <div className="ms-auto flex items-center gap-2">
             <LangToggle />
-            <Link href="/login" className="btn btn-ghost">{t("دخول", "Sign in")}</Link>
-            <Link href="/login?mode=up" className="btn btn-primary hidden sm:inline-flex">{t("سجّل منشأتك", "Register your facility")}</Link>
+            <Link href="/login" className="btn btn-ghost">{t("تسجيل الدخول", "Sign in")}</Link>
+            <Link href="/login?mode=up" className="btn btn-primary hidden sm:inline-flex">{t("تسجيل المنشأة", "Register your facility")}</Link>
           </div>
         </div>
       </header>
@@ -81,15 +81,15 @@ export default function Landing() {
               <span className="h-px w-10 bg-accent-300" />{t("استشارات اعتماد سباهي", "CBAHI accreditation consulting")}
             </div>
             <h1 className="hl text-[28px] font-bold lg:text-[36px]">
-              {t("نجهّز منشأتك لاعتماد سباهي، من أول تقييم إلى يوم الزيارة", "We prepare your facility for CBAHI accreditation, from the first assessment to survey day")}
+              {t("نُهيّئ منشأتكم لاعتماد سباهي، من التقييم الأول إلى يوم الزيارة", "We prepare your facility for CBAHI accreditation, from the first assessment to survey day")}
             </h1>
             <p className="mt-5 max-w-xl text-[15px] leading-8 text-white/70">
-              {t("حلول الأسنان مكتب استشاري لمراكز الأسنان والمجمعات الطبية. نقيس جاهزيتكم على المعايير الوطنية، ونحدد اللي ناقص، ونشتغل معكم على إكماله حتى تكونون جاهزين للزيارة.",
+              {t("حلول الأسنان مكتب استشاري لمراكز الأسنان والمجمعات الطبية. نقيس جاهزيتكم وفق المعايير الوطنية، ونحدّد مواطن النقص، ونعمل معكم على استكمالها حتى تكونوا جاهزين للزيارة.",
                 "Dental Solutions is a consulting office for dental centers and medical complexes. We measure your readiness against the national standards, pinpoint what is missing, and work with you to close it until you are ready for the visit.")}
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
-              <Link href="/login?mode=up" className="btn h-11 bg-accent-300 px-6 text-[14px] text-brand-900 hover:bg-white">{t("ابدأ التقييم الذاتي", "Start the self-assessment")}</Link>
-              <a href="#request" className="btn h-11 border border-white/30 px-6 text-[14px] text-white hover:border-white/70">{t("اطلب زيارة تقييم", "Request an assessment visit")}</a>
+              <Link href="/login?mode=up" className="btn h-11 bg-accent-300 px-6 text-[14px] text-brand-900 hover:bg-white">{t("بدء التقييم الذاتي", "Start the self-assessment")}</Link>
+              <a href="#request" className="btn h-11 border border-white/30 px-6 text-[14px] text-white hover:border-white/70">{t("طلب زيارة تقييم", "Request an assessment visit")}</a>
             </div>
           </div>
 
@@ -120,7 +120,7 @@ export default function Landing() {
               <div className="mt-6 border-t border-line pt-4 text-[13px] text-muted">
                 {lang === "en"
                   ? <><b className="text-ink">12</b> items need a consultant · <b className="text-ink">2</b> core standards incomplete</>
-                  : <><b className="text-ink">12</b> بند يحتاج مستشار · <b className="text-ink">2</b> معيار أساسي ناقص</>}
+                  : <>بنود تحتاج إلى مستشار: <b className="text-ink">12</b> · معايير أساسية غير مكتملة: <b className="text-ink">2</b></>}
               </div>
             </div>
           </div>
@@ -132,7 +132,7 @@ export default function Landing() {
         <div className="mx-auto max-w-6xl px-5 py-20">
           <div className="max-w-2xl">
             <div className="eyebrow">{t("الخدمات", "Services")}</div>
-            <h2 className="hl mt-2 text-[26px] font-bold">{t("كل اللي تحتاجه المنشأة قبل الزيارة، في مكان واحد", "Everything your facility needs before the visit, in one place")}</h2>
+            <h2 className="hl mt-2 text-[26px] font-bold">{t("كل ما تحتاجه المنشأة قبل الزيارة، في مكان واحد", "Everything your facility needs before the visit, in one place")}</h2>
           </div>
           <div className="mt-10 grid border-t border-line sm:grid-cols-2 lg:grid-cols-3">
             {SERVICES.map((s, i) => (
@@ -151,9 +151,9 @@ export default function Landing() {
         <div className="mx-auto max-w-6xl px-5 py-20">
           <div className="max-w-2xl">
             <div className="eyebrow">{t("كيف نعمل", "How it works")}</div>
-            <h2 className="hl mt-2 text-[26px] font-bold">{t("تبدأ بنفسك، ونكمل معك", "You start, we finish it with you")}</h2>
+            <h2 className="hl mt-2 text-[26px] font-bold">{t("تبدؤون بأنفسكم، ونستكمل معكم", "You start, we finish it with you")}</h2>
             <p className="mt-3 text-[15px] leading-8 text-muted">
-              {t("التقييم الذاتي يعطيك صورة أولية عن وضعك. البنود اللي تحتاج خبرة نكملها نحن، وبعدها تعرف بالضبط وش المطلوب للوصول.",
+              {t("يمنحكم التقييم الذاتي صورة أولية عن وضع منشأتكم. أما البنود التي تتطلب خبرة متخصصة فيستكملها فريقنا، وبعدها تتضح لكم المتطلبات اللازمة لبلوغ الاعتماد.",
                 "The self-assessment gives you a first picture of where you stand. We complete the items that need expertise, and then you know exactly what it takes to get there.")}
             </p>
           </div>
@@ -170,7 +170,7 @@ export default function Landing() {
             ))}
           </ol>
           <div className="mt-12">
-            <Link href="/login?mode=up" className="btn btn-primary h-10 px-6">{t("سجّل منشأتك وابدأ", "Register your facility and start")}</Link>
+            <Link href="/login?mode=up" className="btn btn-primary h-10 px-6">{t("تسجيل المنشأة والبدء", "Register your facility and start")}</Link>
           </div>
         </div>
       </section>
@@ -180,20 +180,20 @@ export default function Landing() {
         <div className="mx-auto grid max-w-6xl gap-12 px-5 py-20 lg:grid-cols-2">
           <div>
             <div className="eyebrow">{t("لمن", "Who it is for")}</div>
-            <h2 className="hl mt-2 text-[26px] font-bold">{t("للمنشآت اللي تستعد للاعتماد أو لتجديده", "For facilities preparing for accreditation or its renewal")}</h2>
+            <h2 className="hl mt-2 text-[26px] font-bold">{t("للمنشآت التي تستعد للاعتماد أو لتجديده", "For facilities preparing for accreditation or its renewal")}</h2>
             <div className="mt-8 divide-y divide-line border-y border-line">
               <div className="py-5">
                 <h3 className="text-[16px] font-bold">{t("مراكز الأسنان", "Dental centers")}</h3>
-                <p className="mt-1 text-[14px] leading-7 text-muted">{t("على المعايير الوطنية لمراكز الأسنان.", "Against the national standards for dental centers.")}</p>
+                <p className="mt-1 text-[14px] leading-7 text-muted">{t("وفق المعايير الوطنية لمراكز الأسنان.", "Against the national standards for dental centers.")}</p>
               </div>
               <div className="py-5">
                 <h3 className="text-[16px] font-bold">{t("المجمعات الطبية", "Medical complexes")}</h3>
-                <p className="mt-1 text-[14px] leading-7 text-muted">{t("مجمعات الأسنان والجلدية والتجميل، على معايير المراكز والمجمعات الطبية الخارجية.", "Dental, dermatology and aesthetics complexes, against the standards for ambulatory care centers.")}</p>
+                <p className="mt-1 text-[14px] leading-7 text-muted">{t("مجمعات الأسنان والجلدية والتجميل، وفق معايير المراكز والمجمعات الطبية الخارجية.", "Dental, dermatology and aesthetics complexes, against the standards for ambulatory care centers.")}</p>
               </div>
             </div>
           </div>
           <div>
-            <div className="eyebrow">{t("ليش حلول الأسنان", "Why Dental Solutions")}</div>
+            <div className="eyebrow">{t("لماذا حلول الأسنان", "Why Dental Solutions")}</div>
             <div className="mt-6 space-y-7">
               {WHY.map((w) => (
                 <div key={w.en[0]} className="flex gap-4">
@@ -214,13 +214,13 @@ export default function Landing() {
         <div className="mx-auto grid max-w-6xl gap-12 px-5 py-20 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
           <div>
             <div className="mb-5 h-px w-14 bg-accent-300" />
-            <h2 className="hl text-[28px] font-bold">{t("خلّنا نبدأ", "Let us get started")}</h2>
+            <h2 className="hl text-[28px] font-bold">{t("لنبدأ معاً", "Let us get started")}</h2>
             <p className="mt-3 max-w-md text-[15px] leading-8 text-white/70">
-              {t("اطلب زيارة تقييم لمنشأتك، أو عرضاً للوصول للاعتماد، أو اسألنا أي سؤال. نرد عليك على رقمك.",
+              {t("اطلبوا زيارة تقييم لمنشأتكم، أو عرضاً للوصول إلى الاعتماد، أو أرسلوا استفساركم، وسنتواصل معكم على الرقم المسجَّل.",
                 "Request an assessment visit, a quote for the path to accreditation, or ask us anything. We will get back to you on your number.")}
             </p>
             {WHATSAPP && (
-              <a href={waLink(t("السلام عليكم، أبغى أستفسر عن تجهيز منشأتي للاعتماد", "Hello, I would like to ask about preparing my facility for accreditation"))} target="_blank" rel="noopener noreferrer"
+              <a href={waLink(t("السلام عليكم، أرغب في الاستفسار عن تهيئة منشأتي للاعتماد", "Hello, I would like to ask about preparing my facility for accreditation"))} target="_blank" rel="noopener noreferrer"
                 className="mt-8 inline-flex items-center gap-3 border border-white/20 px-5 py-3 text-[14px] font-semibold hover:border-white/60">
                 {t("واتساب", "WhatsApp")} <span className="code text-accent-300">{WHATSAPP}</span>
               </a>

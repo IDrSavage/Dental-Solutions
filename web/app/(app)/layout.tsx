@@ -48,7 +48,7 @@ function Shell({ children }: { children: React.ReactNode }) {
             </div>
             <LangToggle tone="light" />
             <button className="border border-white/25 px-3 py-1 text-xs font-semibold text-white/80 hover:border-white/60 hover:text-white"
-              onClick={() => supabase().auth.signOut()}>{t("خروج", "Sign out")}</button>
+              onClick={() => supabase().auth.signOut()}>{t("تسجيل الخروج", "Sign out")}</button>
           </div>
         </div>
         <nav className="flex gap-5 overflow-x-auto border-t border-white/10 px-4 md:hidden">
@@ -64,7 +64,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       <footer className="no-print border-t border-line">
         <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-2 px-4 py-4 text-[11.5px] text-muted md:px-8">
           <span>{t("حلول الأسنان للاستشارات وتطوير الأعمال", "Dental Solutions for Consulting and Business Development")}</span>
-          <span>{t("لوحة المكتب · لا تحتوي بيانات مرضى", "Office workspace · holds no patient data")}</span>
+          <span>{t("لوحة المكتب · لا تتضمن بيانات مرضى", "Office workspace · holds no patient data")}</span>
         </div>
       </footer>
     </div>

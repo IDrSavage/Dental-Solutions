@@ -47,6 +47,6 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }, [load, router]);
 
   if (err) return <div className="p-10 text-bad">{err}</div>;
-  if (!s) return <div className="grid min-h-screen place-items-center text-muted">{t("جاري التحميل...", "Loading...")}</div>;
+  if (!s) return <div className="grid min-h-screen place-items-center text-muted">{t("جارٍ التحميل...", "Loading...")}</div>;
   return <Ctx.Provider value={{ s, reload: load }}>{children}</Ctx.Provider>;
 }

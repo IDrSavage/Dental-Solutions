@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: en ? "Dental Solutions | حلول الأسنان" : "حلول الأسنان | Dental Solutions",
     description: en
       ? "Dental Solutions for consulting and business development: preparing dental centers and medical complexes for CBAHI accreditation"
-      : "حلول الأسنان للاستشارات وتطوير الأعمال: تجهيز مراكز الأسنان والمجمعات الطبية لاعتماد سباهي",
+      : "حلول الأسنان للاستشارات وتطوير الأعمال: تهيئة مراكز الأسنان والمجمعات الطبية لاعتماد سباهي",
   };
 }
 

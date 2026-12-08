@@ -114,7 +114,7 @@ export default function PoliciesPage() {
       <SectionTitle aside={canEdit && <button className="btn btn-ghost h-8 px-3 text-xs" onClick={() => setEdit({ ...blank })}>{t("+ سياسة", "+ Policy")}</button>}>
         {t("سياسات أخرى للمنشأة", "Other facility policies")}
       </SectionTitle>
-      {extra.length === 0 ? <Empty title={t("لا توجد سياسات إضافية", "No additional policies")}>{t("أضف هنا أي سياسة عند المنشأة غير موجودة في القائمة أعلاه.", "Add any policy the facility has that is not in the list above.")}</Empty> : (
+      {extra.length === 0 ? <Empty title={t("لا توجد سياسات إضافية", "No additional policies")}>{t("أضف هنا أي سياسة لدى المنشأة غير واردة في القائمة أعلاه.", "Add any policy the facility has that is not in the list above.")}</Empty> : (
         <div className="card divide-y divide-line">
           {extra.map((p) => (
             <button key={p.id} disabled={!canEdit} className="flex w-full flex-wrap items-center gap-4 px-5 py-4 text-start hover:bg-[#fbfaf7]" onClick={() => open(p)}>

@@ -54,12 +54,12 @@ export default function PortalHome() {
     router.push(`/portal/assessment/${data}`);
   }
 
-  if (!c.facilities.length) return <div className="text-muted">{t("ما فيه منشأة مسجلة.", "No facility registered yet.")} <Link className="text-brand-700 underline" href="/register">{t("سجّل منشأتك", "Register your facility")}</Link></div>;
+  if (!c.facilities.length) return <div className="text-muted">{t("لا توجد منشأة مسجلة.", "No facility registered yet.")} <Link className="text-brand-700 underline" href="/register">{t("تسجيل المنشأة", "Register your facility")}</Link></div>;
   if (!loaded) return err ? <ErrorBox msg={err} /> : <Loading />;
 
   return (
     <>
-      <PageHeader eyebrow={t("منشأتي", "My facility")} title={t(`أهلاً ${c.fullName}`, `Welcome, ${c.fullName}`)} sub={t("من هنا تقيّم منشأتك وتتابع طلباتك معنا", "Assess your facility and follow your requests with us from here")} />
+      <PageHeader eyebrow={t("منشأتي", "My facility")} title={t(`مرحباً ${c.fullName}`, `Welcome, ${c.fullName}`)} sub={t("من هنا يمكنك تقييم منشأتك ومتابعة طلباتك", "Assess your facility and follow your requests with us from here")} />
       <ErrorBox msg={err} />
       {c.facilities.map((f) => {
         const a = asm.get(f.id);
@@ -79,10 +79,10 @@ export default function PortalHome() {
                 {!a ? (
                   <>
                     <p className="mt-2 text-[14px] leading-7 text-muted">
-                      {t("قيّم منشأتك على معايير الاعتماد بنداً بنداً. اللي ما تقدر تحكم عليه علّمه «يحتاج مستشار». بعدها تشوف مستواك الحالي.",
+                      {t("قيّم منشأتك وفق معايير الاعتماد بنداً بنداً، وما يتعذّر عليك الحكم فيه اختر له «يحتاج إلى مستشار». بعد ذلك يظهر لك مستوى الجاهزية الحالي.",
                         "Assess your facility against the accreditation standards item by item. Mark what you cannot judge as “Needs consultant”. Then you see your current level.")}
                     </p>
-                    <button className="btn btn-primary mt-4 h-10 px-6" disabled={busy} onClick={() => start(f.id)}>{t("ابدأ التقييم الذاتي", "Start the self-assessment")}</button>
+                    <button className="btn btn-primary mt-4 h-10 px-6" disabled={busy} onClick={() => start(f.id)}>{t("بدء التقييم الذاتي", "Start the self-assessment")}</button>
                   </>
                 ) : (
                   <>
@@ -91,13 +91,13 @@ export default function PortalHome() {
                         ? <span className="num text-4xl font-semibold text-muted">{r.overall_pct}%</span>
                         : <Pct value={r?.overall_pct ?? null} className="text-4xl" />}
                       <span className="pb-1.5 text-[13px] text-muted">
-                        {r?.overall_pct == null ? t("ما جاوبت على أي بند بعد", "You have not answered any item yet") : r.unanswered_items > 0 ? t(`باقي ${r.unanswered_items} بند بدون إجابة، والنسبة تطلع كل ما كمّلت`, `${r.unanswered_items} items still unanswered. The score rises as you go`) : t("جاوبت على كل البنود", "You answered every item")}
+                        {r?.overall_pct == null ? t("لم تُجب عن أي بند بعد", "You have not answered any item yet") : r.unanswered_items > 0 ? t(`البنود المتبقية دون إجابة: ${r.unanswered_items}، وترتفع النسبة كلما استكملت الإجابة`, `${r.unanswered_items} items still unanswered. The score rises as you go`) : t("أجبت عن جميع البنود", "You answered every item")}
                       </span>
                     </div>
                     <Bar value={r?.overall_pct ?? null} className="mt-3 h-2" />
                     <div className="mt-5 flex flex-wrap gap-2">
-                      <Link href={`/portal/assessment/${a.id}`} className="btn btn-primary">{r?.overall_pct == null ? t("ابدأ", "Start") : t("كمّل التقييم", "Continue the assessment")}</Link>
-                      <Link href={`/portal/result/${a.id}`} className="btn btn-ghost">{t("شوف مستواك", "See your level")}</Link>
+                      <Link href={`/portal/assessment/${a.id}`} className="btn btn-primary">{r?.overall_pct == null ? t("بدء التقييم", "Start") : t("استكمال التقييم", "Continue the assessment")}</Link>
+                      <Link href={`/portal/result/${a.id}`} className="btn btn-ghost">{t("عرض مستوى الجاهزية", "See your level")}</Link>
                     </div>
                   </>
                 )}
@@ -110,13 +110,13 @@ export default function PortalHome() {
 
       {reqs.length > 0 && (
         <>
-          <SectionTitle aside={en ? `${reqs.length} ${reqs.length === 1 ? "request" : "requests"}` : `${reqs.length} طلب`}>{t("طلباتك", "Your requests")}</SectionTitle>
+          <SectionTitle aside={en ? `${reqs.length} ${reqs.length === 1 ? "request" : "requests"}` : `عدد الطلبات: ${reqs.length}`}>{t("طلباتك", "Your requests")}</SectionTitle>
           <div className="card divide-y divide-line">
             {reqs.map((q) => (
               <div key={q.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-[14px]">
                 <span className="font-semibold">{L.REQUEST_KIND[q.kind]}</span>
                 <span className="text-muted">{fmtDate(q.created_at)}</span>
-                <Tag tone={q.status === "new" ? "warn" : q.status === "closed" ? "muted" : "ok"}>{q.status === "new" ? t("وصلنا، بنتواصل معك", "Received, we will contact you") : L.REQUEST_STATUS[q.status]}</Tag>
+                <Tag tone={q.status === "new" ? "warn" : q.status === "closed" ? "muted" : "ok"}>{q.status === "new" ? t("تم الاستلام وسنتواصل معك", "Received, we will contact you") : L.REQUEST_STATUS[q.status]}</Tag>
               </div>
             ))}
           </div>

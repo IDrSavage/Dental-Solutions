@@ -84,11 +84,11 @@ export function computeReadiness(
   const threshold = Number(program.pass_threshold_pct);
   // أسباب عدم الجاهزية. أثناء التقييم لا نكرر «أقل من حد النجاح»: تنبيه «التقييم غير مكتمل» يكفي.
   const reasons: string[] = [];
-  if (overall == null) reasons.push(en ? "No standard has been assessed yet" : "ما تم تقييم أي معيار بعد");
-  else if (overall < threshold && U === 0) reasons.push(en ? `Overall score ${overall}% is below the pass mark ${threshold}%` : `النسبة الكلية ${overall}٪ أقل من حد النجاح ${threshold}٪`);
-  if (program.core_must_be_full && coreGaps.length) reasons.push(en ? `${coreGaps.length} core standards not fully met` : `${coreGaps.length} معيار أساسي غير مستوفى بالكامل`);
+  if (overall == null) reasons.push(en ? "No standard has been assessed yet" : "لم يُقيَّم أي معيار بعد");
+  else if (overall < threshold && U === 0) reasons.push(en ? `Overall score ${overall}% is below the pass mark ${threshold}%` : `النسبة الكلية ${overall}٪ أقل من حد الاجتياز ${threshold}٪`);
+  if (program.core_must_be_full && coreGaps.length) reasons.push(en ? `${coreGaps.length} core standards not fully met` : `معايير أساسية غير مستوفاة بالكامل: ${coreGaps.length}`);
   if (program.min_standard_pct != null && belowMin.length)
-    reasons.push(en ? `${belowMin.length} standards scored below ${program.min_standard_pct}%` : `${belowMin.length} معيار نسبته أقل من ${program.min_standard_pct}٪`);
+    reasons.push(en ? `${belowMin.length} standards scored below ${program.min_standard_pct}%` : `معايير تقل نسبتها عن ${program.min_standard_pct}٪: ${belowMin.length}`);
   const wouldPass = overall != null && overall >= threshold
     && (!program.core_must_be_full || (coreGaps.length === 0 && coreOpen === 0))
     && (program.min_standard_pct == null || belowMin.length === 0);

@@ -59,7 +59,7 @@ export default function Requests() {
 
   return (
     <>
-      <PageHeader eyebrow={t("الطلبات", "Requests")} title={t("طلبات العملاء", "Client requests")} sub={t(`${fresh} طلب جديد · من الموقع ومن حسابات العملاء`, `${fresh} new · from the website and from client accounts`)}
+      <PageHeader eyebrow={t("الطلبات", "Requests")} title={t("طلبات العملاء", "Client requests")} sub={t(`طلبات جديدة: ${fresh} · من الموقع ومن حسابات العملاء`, `${fresh} new · from the website and from client accounts`)}
         actions={
           <div className="seg">
             <button onClick={() => setShow("open")} aria-pressed={show === "open"}>{t("المفتوحة", "Open")}</button>
@@ -67,7 +67,7 @@ export default function Requests() {
           </div>
         } />
       <ErrorBox msg={err} />
-      {rows.length === 0 ? <Empty title={t("ما فيه طلبات", "No requests")}>{t("الطلبات من صفحة الموقع ومن حسابات العملاء تظهر هنا.", "Requests from the website and from client accounts show up here.")}</Empty> : (
+      {rows.length === 0 ? <Empty title={t("لا توجد طلبات", "No requests")}>{t("تظهر هنا الطلبات الواردة من الموقع ومن حسابات العملاء.", "Requests from the website and from client accounts show up here.")}</Empty> : (
         <div className="space-y-3">
           {rows.map((r) => (
             <div key={r.id} className={`card border-s-2 ${r.status === "new" ? "border-s-warn" : "border-s-transparent"}`}>
@@ -81,7 +81,7 @@ export default function Requests() {
                   <div className="mt-1.5 text-[13px] text-muted">
                     {r.facility_id
                       ? <Link href={`/facilities/${r.facility_id}`} className="font-semibold text-brand-700 hover:underline">{r.facility_name}</Link>
-                      : (r.facility_name ?? t("بدون اسم منشأة", "No facility name"))}
+                      : (r.facility_name ?? t("دون اسم منشأة", "No facility name"))}
                     {r.city ? ` - ${r.city}` : ""}{r.email ? <> - <span className="en">{r.email}</span></> : null}
                   </div>
                   {r.message && <p className="mt-2 whitespace-pre-line text-[14px] leading-7">{r.message}</p>}
@@ -89,7 +89,7 @@ export default function Requests() {
                 <div className="flex flex-col items-start gap-2">
                   <div className="flex items-center gap-3 text-[13px]">
                     <a href={`tel:+${r.phone}`} className="code font-semibold text-ink hover:underline" dir="ltr">{fmtPhone(r.phone)}</a>
-                    <a href={waLink(en ? `Hello ${r.name}, this is Dental Solutions about your request (${L.REQUEST_KIND[r.kind]})` : `السلام عليكم ${r.name}، معك حلول الأسنان بخصوص طلب ${L.REQUEST_KIND[r.kind]}`, r.phone)} target="_blank" rel="noopener noreferrer"
+                    <a href={waLink(en ? `Hello ${r.name}, this is Dental Solutions about your request (${L.REQUEST_KIND[r.kind]})` : `السلام عليكم ${r.name}، معكم حلول الأسنان بخصوص طلب ${L.REQUEST_KIND[r.kind]}`, r.phone)} target="_blank" rel="noopener noreferrer"
                       className="font-semibold text-ok hover:underline">{t("واتساب", "WhatsApp")}</a>
                   </div>
                   <select className="input h-8 w-44 py-0 text-[13px]" disabled={!canEdit} value={r.status} onChange={(e) => patch(r, { status: e.target.value })}>
@@ -100,11 +100,11 @@ export default function Requests() {
               <div className="flex flex-wrap items-center gap-3 border-t border-line bg-[#fbfaf7] px-5 py-2.5">
                 <NoteField value={r.staff_note ?? ""} disabled={!canEdit} onSave={(v) => patch(r, { staff_note: v || null })} />
                 {r.facility_id ? (
-                  <Link href={`/facilities/${r.facility_id}`} className="btn btn-ghost h-8 text-[13px]">{r.kind === "visit" ? t("افتح المنشأة وابدأ تقييم الزيارة", "Open the facility and start the visit assessment") : t("افتح المنشأة", "Open the facility")}</Link>
+                  <Link href={`/facilities/${r.facility_id}`} className="btn btn-ghost h-8 text-[13px]">{r.kind === "visit" ? t("فتح المنشأة وبدء تقييم الزيارة", "Open the facility and start the visit assessment") : t("فتح المنشأة", "Open the facility")}</Link>
                 ) : r.client_id ? (
-                  <Link href={`/facilities/new?client=${r.client_id}`} className="btn btn-ghost h-8 text-[13px]">{t("أضف منشأته", "Add their facility")}</Link>
+                  <Link href={`/facilities/new?client=${r.client_id}`} className="btn btn-ghost h-8 text-[13px]">{t("إضافة منشأته", "Add their facility")}</Link>
                 ) : s.role === "owner" && (
-                  <button className="btn btn-ghost h-8 text-[13px]" onClick={() => makeClient(r)}>{t("سجّله عميلاً", "Register as a client")}</button>
+                  <button className="btn btn-ghost h-8 text-[13px]" onClick={() => makeClient(r)}>{t("تسجيله عميلاً", "Register as a client")}</button>
                 )}
               </div>
             </div>
@@ -119,7 +119,7 @@ function NoteField({ value, onSave, disabled }: { value: string; onSave: (v: str
   const { t } = useLang();
   const [v, setV] = useState(value);
   return (
-    <input className="input h-8 min-w-48 flex-1 bg-paper text-[13px]" placeholder={t("ملاحظة داخلية (ما يشوفها العميل)", "Internal note (the client does not see it)")} disabled={disabled} value={v}
+    <input className="input h-8 min-w-48 flex-1 bg-paper text-[13px]" placeholder={t("ملاحظة داخلية (لا تظهر للعميل)", "Internal note (the client does not see it)")} disabled={disabled} value={v}
       onChange={(e) => setV(e.target.value)} onBlur={() => v.trim() !== value && onSave(v.trim())} />
   );
 }

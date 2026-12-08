@@ -76,7 +76,7 @@ export function FacilityForm({ initial, orgId, clientId, facilityId, onSaved, lo
             </button>
           ))}
         </div>
-        {lockType && <div className="mt-1 text-xs text-muted">{t("نوع المنشأة ثابت بعد الإنشاء لأن التقييمات مبنية عليه.", "The facility type is fixed after creation because assessments are built on it.")}</div>}
+        {lockType && <div className="mt-1 text-xs text-muted">{t("لا يمكن تغيير نوع المنشأة بعد الإنشاء لأن التقييمات مبنية عليه.", "The facility type is fixed after creation because assessments are built on it.")}</div>}
       </div>
       <div>
         <label className="label">{t("الخدمات المقدمة (تحدد الفصول المنطبقة)", "Services provided (decide which chapters apply)")}</label>

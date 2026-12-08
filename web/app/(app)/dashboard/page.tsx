@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { supabase, errMsg } from "@/lib/supabase";
 import { useSession } from "@/components/session";
 import { Bar, Empty, ErrorBox, Loading, PageHeader, Pct, SectionTitle, Stat, StatRow, Verdict } from "@/components/ui";
-import { daysUntil } from "@/lib/labels";
+import { daysAr, daysUntil } from "@/lib/labels";
 import { useLang } from "@/components/lang";
 
 type Row = {
@@ -60,24 +60,24 @@ export default function Dashboard() {
 
   return (
     <>
-      <PageHeader eyebrow={t("لوحة المتابعة", "Dashboard")} title={t(`أهلاً ${s.fullName}`, `Welcome, ${s.fullName}`)} sub={s.orgName}
+      <PageHeader eyebrow={t("لوحة المتابعة", "Dashboard")} title={t(`مرحباً ${s.fullName}`, `Welcome, ${s.fullName}`)} sub={s.orgName}
         actions={s.role === "owner" && <Link href="/clients" className="btn btn-primary">{t("+ عميل أو منشأة", "+ Client or facility")}</Link>} />
       <StatRow>
         <Stat label={t("المنشآت", "Facilities")} value={rows.length} />
-        <Stat label={t("متوسط الجاهزية", "Average readiness")} value={complete.length < assessed.length && avg != null ? <span className="num text-muted">{avg}%</span> : <Pct value={avg} />} hint={t(`${assessed.length} منشأة عليها تقييم من المكتب${selfOnly ? `، و${selfOnly} تقييم ذاتي فقط` : ""}`, `${assessed.length} assessed by the office${selfOnly ? `, ${selfOnly} self-assessed only` : ""}`)} />
+        <Stat label={t("متوسط الجاهزية", "Average readiness")} value={complete.length < assessed.length && avg != null ? <span className="num text-muted">{avg}%</span> : <Pct value={avg} />} hint={t(`منشآت قيّمها المكتب: ${assessed.length}${selfOnly ? `، وبتقييم ذاتي فقط: ${selfOnly}` : ""}`, `${assessed.length} assessed by the office${selfOnly ? `, ${selfOnly} self-assessed only` : ""}`)} />
         <Stat label={t("جاهزة للاعتماد", "Ready for accreditation")} value={<span dir="ltr">{ready} / {complete.length}</span>} tone="text-ok"
-          hint={complete.length < assessed.length ? t(`${assessed.length - complete.length} تقييم غير مكتمل لا يُحسب`, `${assessed.length - complete.length} incomplete, not counted`) : t("من التقييمات المكتملة", "Of completed assessments")} />
-        <Stat label={t("أقرب زيارة سباهي", "Next CBAHI survey")} value={upcoming ? t(`${daysUntil(upcoming.target_survey_date)} يوم`, `${daysUntil(upcoming.target_survey_date)} days`) : "-"}
+          hint={complete.length < assessed.length ? t(`تقييمات غير مكتملة لا تُحتسب: ${assessed.length - complete.length}`, `${assessed.length - complete.length} incomplete, not counted`) : t("من التقييمات المكتملة", "Of completed assessments")} />
+        <Stat label={t("أقرب زيارة سباهي", "Next CBAHI survey")} value={upcoming ? t(daysAr(daysUntil(upcoming.target_survey_date) ?? 0), `${daysUntil(upcoming.target_survey_date)} days`) : "-"}
           hint={upcoming ? <><bdi>{upcoming.name}</bdi> - {fmtDate(upcoming.target_survey_date)}</> : t("لا توجد مواعيد", "No dates set")} />
       </StatRow>
-      <SectionTitle aside={en ? `${rows.length} ${rows.length === 1 ? "facility" : "facilities"}` : `${rows.length} منشأة`}>{t("المنشآت", "Facilities")}</SectionTitle>
+      <SectionTitle aside={en ? `${rows.length} ${rows.length === 1 ? "facility" : "facilities"}` : `عدد المنشآت: ${rows.length}`}>{t("المنشآت", "Facilities")}</SectionTitle>
 
       {rows.length === 0 ? (
-        <Empty title={t("ما فيه منشآت بعد", "No facilities yet")}>
+        <Empty title={t("لا توجد منشآت بعد", "No facilities yet")}>
           {s.role === "owner"
             ? (en ? <>Start by adding a client and a facility from the <Link className="text-brand-700 underline" href="/clients">clients page</Link>.</>
               : <>ابدأ بإضافة عميل ومنشأة من <Link className="text-brand-700 underline" href="/clients">صفحة العملاء</Link>.</>)
-            : t("اطلب من مدير المكتب يعيّنك على منشأة.", "Ask the office manager to assign you to a facility.")}
+            : t("اطلب من مدير المكتب تعيينك على منشأة.", "Ask the office manager to assign you to a facility.")}
         </Empty>
       ) : (
         <div className="card overflow-x-auto">
@@ -107,19 +107,19 @@ export default function Dashboard() {
                         <Link href={`/assessments/${r.latest.id}`} className="block">
                           <div className="flex items-center justify-between text-[13px]"><span><Pct value={r.latest.overall_pct} />
                             {r.latest.self && <span className="chip ms-2 bg-accent-100 text-[11px] text-accent">{t("ذاتي", "Self")}</span>}</span>
-                            {r.latest.unanswered_items > 0 && <span className="text-muted">{t("متبقي", "Left")} {r.latest.unanswered_items}</span>}</div>
+                            {r.latest.unanswered_items > 0 && <span className="text-muted">{t("المتبقي", "Left")} {r.latest.unanswered_items}</span>}</div>
                           <Bar value={r.latest.overall_pct} className="mt-1.5" />
                         </Link>
-                      ) : <span className="text-xs text-muted">{t("بدون تقييم", "Not assessed")}</span>}
+                      ) : <span className="text-xs text-muted">{t("دون تقييم", "Not assessed")}</span>}
                     </td>
-                    <td>{r.latest?.self ? <span className="text-xs text-muted">{t("ينتظر تقييم المكتب", "Awaiting office assessment")}</span>
+                    <td>{r.latest?.self ? <span className="text-xs text-muted">{t("بانتظار تقييم المكتب", "Awaiting office assessment")}</span>
                       : <Verdict pass={!!r.latest?.would_pass} hasData={r.latest?.overall_pct != null} incomplete={(r.latest?.unanswered_items ?? 0) > 0} />}</td>
                     <td>
                       <Link href={`/facilities/${r.id}/actions`} className="text-brand-700 hover:underline">{r.openActions} {t("مفتوح", "open")}</Link>
                     </td>
                     <td className="text-xs">
                       {r.target_survey_date ? <>{fmtDate(r.target_survey_date)}
-                        {d != null && d >= 0 && <div className={d < 30 ? "font-semibold text-bad" : "text-muted"}>{t(`بعد ${d} يوم`, `in ${d} days`)}</div>}</> : "-"}
+                        {d != null && d >= 0 && <div className={d < 30 ? "font-semibold text-bad" : "text-muted"}>{t(`بعد ${daysAr(d)}`, `in ${d} days`)}</div>}</> : "-"}
                     </td>
                   </tr>
                 );

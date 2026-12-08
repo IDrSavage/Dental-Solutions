@@ -19,14 +19,14 @@ export function supabase(): SupabaseClient {
 /** رسائل Supabase الإنجليزية: [جزء من النص، عربي، إنجليزي] */
 const AUTH: [string, string, string][] = [
   ["Invalid login credentials", "البريد أو كلمة المرور غير صحيحة", "Wrong email or password"],
-  ["Email not confirmed", "لازم تأكيد البريد أولاً من الرسالة اللي وصلتك", "Confirm your email first from the message we sent you"],
-  ["User already registered", "هذا البريد مسجل مسبقاً، سجّل دخول", "This email is already registered. Sign in instead"],
-  ["row-level security", "ما عندك صلاحية لهذا الإجراء", "You do not have permission for this action"],
-  ["Password should be", "كلمة المرور لازم تكون 6 أحرف أو أكثر", "Password must be at least 6 characters"],
-  ["should be different from the old password", "اختر كلمة مرور غير القديمة", "Choose a password different from the old one"],
-  ["rate limit", "طلبات كثيرة، انتظر دقيقة وحاول مرة ثانية", "Too many requests. Wait a minute and try again"],
-  ["For security purposes", "طلبات كثيرة، انتظر دقيقة وحاول مرة ثانية", "Too many requests. Wait a minute and try again"],
-  ["Auth session missing", "الرابط غير صالح أو انتهت مدته، اطلب رابطاً جديداً", "The link is invalid or expired. Request a new one"],
+  ["Email not confirmed", "يجب تأكيد البريد أولاً من الرسالة المرسلة إليك", "Confirm your email first from the message we sent you"],
+  ["User already registered", "هذا البريد مسجل مسبقاً. سجّل الدخول", "This email is already registered. Sign in instead"],
+  ["row-level security", "ليست لديك صلاحية لهذا الإجراء", "You do not have permission for this action"],
+  ["Password should be", "يجب ألا تقل كلمة المرور عن 6 أحرف", "Password must be at least 6 characters"],
+  ["should be different from the old password", "اختر كلمة مرور مختلفة عن السابقة", "Choose a password different from the old one"],
+  ["rate limit", "طلبات كثيرة. انتظر دقيقة ثم حاول مجدداً", "Too many requests. Wait a minute and try again"],
+  ["For security purposes", "طلبات كثيرة. انتظر دقيقة ثم حاول مجدداً", "Too many requests. Wait a minute and try again"],
+  ["Auth session missing", "الرابط غير صالح أو انتهت صلاحيته. اطلب رابطاً جديداً", "The link is invalid or expired. Request a new one"],
 ];
 
 /** رسائل قاعدة البيانات (عربية في الأصل) ومقابلها الإنجليزي */
@@ -55,6 +55,19 @@ const DB_EN: [string, string][] = [
   ["لا يوجد حساب بهذا البريد", "No account with this email. Ask the person to sign up on the platform first"],
 ];
 
+/** رسائل قاعدة البيانات التي تُعرض للمستخدم بصياغة رسمية: [جزء من نص القاعدة، النص المعروض] */
+const DB_AR: [string, string][] = [
+  ["المنشأة غير موجودة أو ليس لك صلاحية عليها", "المنشأة غير موجودة أو ليست لديك صلاحية الوصول إليها"],
+  ["ليس لك صلاحية على هذه المنشأة", "ليست لديك صلاحية على هذه المنشأة"],
+  ["رقم الجوال غير صحيح", "رقم الجوال غير صحيح. أدخله بصيغة 05xxxxxxxx"],
+  ["هذا الحساب من فريق المكتب", "هذا الحساب تابع لفريق المكتب ولا يحتاج إلى تسجيل منشأة"],
+  ["تأكد من الاسم واسم المنشأة", "يرجى التحقق من الاسم واسم المنشأة"],
+  ["اكتب اسمك", "يرجى إدخال الاسم"],
+  ["وصلتنا طلباتك", "تم استلام طلباتك وسنتواصل معك قريباً"],
+  ["حاول بعد دقائق", "يرجى المحاولة بعد بضع دقائق"],
+  ["لا يوجد حساب بهذا البريد", "لا يوجد حساب بهذا البريد. يجب أن يسجّل الشخص في المنصة أولاً"],
+];
+
 /** يحول خطأ Supabase/Postgres لرسالة مفهومة بلغة الواجهة */
 export function errMsg(e: unknown): string {
   if (!e) return "";
@@ -62,5 +75,6 @@ export function errMsg(e: unknown): string {
   const en = currentLang() === "en";
   for (const [k, ar, eng] of AUTH) if (m.includes(k)) return en ? eng : ar;
   if (en) for (const [ar, eng] of DB_EN) if (m.includes(ar)) return eng;
+  if (!en) for (const [k, ar] of DB_AR) if (m.includes(k)) return ar;
   return m;
 }

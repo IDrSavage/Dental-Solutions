@@ -15,7 +15,7 @@ export default function SelfAssessment() {
       <div className="mb-5 border-s-2 border-accent bg-accent-100/60 px-4 py-3 text-[13px] leading-7">
         {en
           ? <>Rate each item by how your facility stands today. If you cannot judge an item, choose <b>“Needs consultant”</b> and we will complete it. Every choice is saved right away, and you can continue any time.</>
-          : <>قيّم كل بند حسب وضع منشأتك الحالي. إذا ما تقدر تحكم على بند، اختر <b>«يحتاج مستشار»</b> ونكمله نحن. كل اختيار ينحفظ مباشرة، وتقدر تكمل وقت ما تبغى.</>}
+          : <>قيّم كل بند بحسب وضع منشأتك الحالي. إذا تعذّر عليك الحكم على بند فاختر <b>«يحتاج إلى مستشار»</b> وسيستكمله فريقنا. يُحفظ كل اختيار مباشرة، ويمكنك استكمال التقييم في أي وقت.</>}
       </div>} />
   );
 }

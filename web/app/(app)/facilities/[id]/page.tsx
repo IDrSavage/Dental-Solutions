@@ -7,7 +7,7 @@ import { useSession } from "@/components/session";
 import { Bar, ErrorBox, Loading, Modal, PageHeader, Pct, SectionTitle, Tag, Verdict } from "@/components/ui";
 import { FacilityNav } from "@/components/facility-nav";
 import { FacilityForm, type FacilityValues } from "@/components/facility-form";
-import { daysUntil } from "@/lib/labels";
+import { daysAr, daysUntil } from "@/lib/labels";
 import { useLang } from "@/components/lang";
 
 type Fac = {
@@ -43,7 +43,7 @@ export default function FacilityPage() {
     ]);
     const e = fr.error || ar.error || rr.error;
     if (e) return setErr(errMsg(e));
-    if (!fr.data) return setErr(t("المنشأة غير موجودة أو ما عندك صلاحية عليها", "Facility not found, or you do not have access to it"));
+    if (!fr.data) return setErr(t("المنشأة غير موجودة أو ليست لديك صلاحية الوصول إليها", "Facility not found, or you do not have access to it"));
     setF(fr.data as unknown as Fac);
     setAsms((ar.data ?? []) as unknown as Asm[]);
     setReady(new Map((rr.data ?? []).map((r) => [r.assessment_id, r as Ready])));
@@ -97,7 +97,7 @@ export default function FacilityPage() {
 
       <div className="grid gap-4 md:grid-cols-3">
         <div className="card p-5 md:col-span-2">
-          <div className="eyebrow">{latest?.by_client ? t("آخر تقييم · ذاتي من العميل، ما فيه تقييم من المكتب بعد", "Latest assessment · client self-assessment, no office assessment yet") : t("آخر تقييم", "Latest assessment")}</div>
+          <div className="eyebrow">{latest?.by_client ? t("آخر تقييم · ذاتي من العميل، ولا يوجد تقييم من المكتب بعد", "Latest assessment · client self-assessment, no office assessment yet") : t("آخر تقييم", "Latest assessment")}</div>
           {latest && lr ? (
             <div className="mt-2">
               <div className="flex flex-wrap items-center gap-4">
@@ -107,25 +107,25 @@ export default function FacilityPage() {
               </div>
               <Bar value={lr.overall_pct} className="mt-4 h-2" />
               <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-[13px] text-muted">
-                <span>{t("معايير أساسية ناقصة:", "Core standards incomplete:")} <b className={lr.core_gaps ? "text-bad" : "text-ok"}>{lr.core_gaps}</b></span>
-                <span>{t("معايير تحت الحد الأدنى:", "Standards below the minimum:")} <b className={lr.standards_below_min ? "text-bad" : "text-ok"}>{lr.standards_below_min}</b></span>
-                <span>{t("بدون تقييم:", "Unanswered:")} <b>{lr.unanswered_items}</b></span>
+                <span>{t("معايير أساسية غير مكتملة:", "Core standards incomplete:")} <b className={lr.core_gaps ? "text-bad" : "text-ok"}>{lr.core_gaps}</b></span>
+                <span>{t("معايير دون الحد الأدنى:", "Standards below the minimum:")} <b className={lr.standards_below_min ? "text-bad" : "text-ok"}>{lr.standards_below_min}</b></span>
+                <span>{t("دون تقييم:", "Unanswered:")} <b>{lr.unanswered_items}</b></span>
               </div>
               <div className="mt-4 flex gap-2">
                 <Link href={`/assessments/${latest.id}`} className="btn btn-primary">{t("متابعة التقييم", "Continue assessment")}</Link>
                 <Link href={`/assessments/${latest.id}/report`} className="btn btn-ghost">{t("تقرير الفجوات", "Gap report")}</Link>
               </div>
             </div>
-          ) : <div className="mt-3 text-sm text-muted">{t("ما فيه تقييم بعد. ابدأ بالتقييم المبدئي لمعرفة الجاهزية الحالية.", "No assessment yet. Start with a baseline assessment to see current readiness.")}</div>}
+          ) : <div className="mt-3 text-sm text-muted">{t("لا يوجد تقييم بعد. ابدأ بالتقييم المبدئي لمعرفة الجاهزية الحالية.", "No assessment yet. Start with a baseline assessment to see current readiness.")}</div>}
         </div>
         <div className="card space-y-4 p-5 text-sm">
           <div><div className="eyebrow">{t("زيارة سباهي", "CBAHI survey")}</div>
-            <div className="font-semibold">{fmtDate(f.target_survey_date)}{d != null && d >= 0 && <span className={`ms-2 text-xs ${d < 30 ? "text-bad" : "text-muted"}`}>{t(`بعد ${d} يوم`, `in ${d} days`)}</span>}</div></div>
+            <div className="font-semibold">{fmtDate(f.target_survey_date)}{d != null && d >= 0 && <span className={`ms-2 text-xs ${d < 30 ? "text-bad" : "text-muted"}`}>{t(`بعد ${daysAr(d)}`, `in ${d} days`)}</span>}</div></div>
           <div><div className="eyebrow">{t("الخدمات", "Services")}</div>
             <div className="mt-1 flex flex-wrap gap-1">{f.facility_services.map((x) => <Tag key={x.service} tone="info">{L.SERVICE[x.service]}</Tag>)}</div></div>
           <div><div className="eyebrow">{t("ترخيص الوزارة", "MOH license")}</div><div><span className="code">{f.moh_license_no ?? "-"}</span></div></div>
           <div><div className="eyebrow">{t("المستشارون المعيّنون", "Assigned consultants")}</div>
-            <div>{f.facility_members.map((m) => m.profiles?.full_name).filter(Boolean).join(en ? ", " : "، ") || t("المدراء فقط", "Managers only")}</div></div>
+            <div>{f.facility_members.map((m) => m.profiles?.full_name).filter(Boolean).join(en ? ", " : "، ") || t("المديرون فقط", "Managers only")}</div></div>
         </div>
       </div>
 
@@ -160,7 +160,7 @@ export default function FacilityPage() {
               </label>
             ))}
           </div>
-          <div className="mt-1 text-xs text-muted">{t("المستشار يشوف فقط المنشآت المعيّن عليها. المدير يشوف الكل.", "A consultant sees only the facilities assigned to them. A manager sees all.")}</div>
+          <div className="mt-1 text-xs text-muted">{t("يطّلع المستشار على المنشآت المعيَّن عليها فقط، ويطّلع المدير على جميع المنشآت.", "A consultant sees only the facilities assigned to them. A manager sees all.")}</div>
         </>
       )}
 
@@ -177,8 +177,8 @@ export default function FacilityPage() {
               </select></div>
             <div><label className="label">{t("العنوان (اختياري)", "Title (optional)")}</label>
               <input className="input" value={newAsm.title} placeholder={t("مثال: التقييم المبدئي", "Example: Baseline assessment")} onChange={(e) => setNewAsm({ ...newAsm, title: e.target.value })} /></div>
-            <p className="text-xs text-muted">{t("الفصول اللي ما تنطبق (مثل المختبر لو ما فيه مختبر) تنحدد تلقائياً من خدمات المنشأة، وتقدر تغيّرها داخل التقييم.", "Chapters that do not apply (such as Laboratory when there is no lab) are set automatically from the facility services, and you can change them inside the assessment.")}</p>
-            <button className="btn btn-primary w-full" disabled={busy}>{t("ابدأ التقييم", "Start assessment")}</button>
+            <p className="text-xs text-muted">{t("الفصول غير المنطبقة (مثل المختبر إن لم يوجد مختبر) تُحدَّد تلقائياً من خدمات المنشأة، ويمكنك تغييرها داخل التقييم.", "Chapters that do not apply (such as Laboratory when there is no lab) are set automatically from the facility services, and you can change them inside the assessment.")}</p>
+            <button className="btn btn-primary w-full" disabled={busy}>{t("بدء التقييم", "Start assessment")}</button>
           </form>
         )}
       </Modal>

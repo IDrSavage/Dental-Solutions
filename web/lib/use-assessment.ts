@@ -30,7 +30,7 @@ export function useAssessment(id: string) {
       .select("id, title, type, status, facility_id, org_id, by_client, started_at, completed_at, created_at, facilities(name, facility_type, city, target_survey_date, clients(name)), standard_programs(id, code, name_ar, name_en, edition, pass_threshold_pct, core_must_be_full, min_standard_pct)")
       .eq("id", id).maybeSingle();
     if (he) return setErr(errMsg(he));
-    if (!h) return setErr(t("التقييم غير موجود أو ما عندك صلاحية عليه", "Assessment not found, or you do not have access to it"));
+    if (!h) return setErr(t("التقييم غير موجود أو ليست لديك صلاحية الوصول إليه", "Assessment not found, or you do not have access to it"));
     const head = h as unknown as AsmHead;
     const pid = head.standard_programs!.id;
     const [ch, ac, rs, ai] = await Promise.all([

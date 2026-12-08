@@ -66,7 +66,7 @@ export default function DocumentsPage() {
       <ErrorBox msg={err} />
       {docs.length === 0 ? (
         <Empty title={t("قائمة الوثائق لهذا النوع غير محمّلة بعد", "The document list for this facility type is not loaded yet")}>
-          {t("قائمة وثائق المجمعات تضاف بعد توفر دليل عملية الاعتماد للمراكز والمجمعات الطبية.", "The list for medical complexes will be added once the accreditation process guide for ambulatory care centers is available.")}
+          {t("تُضاف قائمة وثائق المجمعات بعد توفّر دليل عملية الاعتماد للمراكز والمجمعات الطبية.", "The list for medical complexes will be added once the accreditation process guide for ambulatory care centers is available.")}
         </Empty>
       ) : (
         <>
@@ -78,7 +78,7 @@ export default function DocumentsPage() {
             <div key={g} className="mb-6">
               <h2 className="mb-1 text-[15px] font-bold">{L.DOC_SOURCE[g]} <span className="text-sm font-normal text-muted">({list.length})</span></h2>
               {g === "offsite" && <p className="mb-2 text-xs text-muted">{t("ترسلها المنشأة عبر بوابة سباهي قبل موعد الزيارة الميدانية.", "The facility sends these through the CBAHI portal before the on-site visit.")}</p>}
-              {g !== "offsite" && <p className="mb-2 text-xs text-muted">{t("تجهّز في ملفين لجلسة مراجعة الوثائق أثناء الزيارة.", "Prepared in two binders for the document review session during the visit.")}</p>}
+              {g !== "offsite" && <p className="mb-2 text-xs text-muted">{t("تُجهَّز في ملفين لجلسة مراجعة الوثائق أثناء الزيارة.", "Prepared in two binders for the document review session during the visit.")}</p>}
               <div className="card divide-y divide-line">
                 {list.map((d, i) => {
                   const st = state.get(d.id);

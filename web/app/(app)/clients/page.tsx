@@ -50,18 +50,18 @@ export default function Clients() {
 
   return (
     <>
-      <PageHeader eyebrow={t("العملاء", "Clients")} title={t("العملاء والمنشآت", "Clients and facilities")} sub={t("كل عميل (مالك أو مجموعة) تحته منشأة أو أكثر", "Each client (an owner or a group) has one or more facilities")}
+      <PageHeader eyebrow={t("العملاء", "Clients")} title={t("العملاء والمنشآت", "Clients and facilities")} sub={t("لكل عميل (مالك أو مجموعة) منشأة أو أكثر", "Each client (an owner or a group) has one or more facilities")}
         actions={owner && <button className="btn btn-primary" onClick={() => setEdit({ ...blank })}>{t("+ عميل جديد", "+ New client")}</button>} />
       <ErrorBox msg={err} />
-      {list.length === 0 ? <Empty title={t("ما فيه عملاء بعد", "No clients yet")}>{owner ? t("أضف أول عميل من الزر بالأعلى.", "Add your first client with the button above.") : t("ما عندك منشآت معيّنة.", "You have no assigned facilities.")}</Empty> : (
+      {list.length === 0 ? <Empty title={t("لا يوجد عملاء بعد", "No clients yet")}>{owner ? t("أضف أول عميل من الزر أعلاه.", "Add your first client with the button above.") : t("لا توجد منشآت معيَّنة لك.", "You have no assigned facilities.")}</Empty> : (
         <div className="space-y-4">
           {list.map((c) => (
             <div key={c.id} className="card">
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4">
                 <div>
-                  <div className="display text-base font-bold">{c.name}{c.source === "self" && <span className="chip ms-2 bg-accent-100 align-middle text-[11px] font-semibold text-accent">{t("سجّل بنفسه", "Self-registered")}</span>}</div>
+                  <div className="display text-base font-bold">{c.name}{c.source === "self" && <span className="chip ms-2 bg-accent-100 align-middle text-[11px] font-semibold text-accent">{t("تسجيل ذاتي", "Self-registered")}</span>}</div>
                   <div className="mt-1 text-xs text-muted">
-                    {[c.cr_number && t(`سجل تجاري ${c.cr_number}`, `CR ${c.cr_number}`), c.contact_name, c.contact_phone].filter(Boolean).join(" - ") || t("بدون بيانات تواصل", "No contact details")}
+                    {[c.cr_number && t(`سجل تجاري ${c.cr_number}`, `CR ${c.cr_number}`), c.contact_name, c.contact_phone].filter(Boolean).join(" - ") || t("لا توجد بيانات تواصل", "No contact details")}
                   </div>
                 </div>
                 {owner && (
@@ -81,7 +81,7 @@ export default function Clients() {
                     </Link>
                   ))}
                 </div>
-              ) : <div className="px-5 py-4 text-sm text-muted">{t("ما فيه منشآت لهذا العميل بعد.", "No facilities for this client yet.")}</div>}
+              ) : <div className="px-5 py-4 text-sm text-muted">{t("لا توجد منشآت لهذا العميل بعد.", "No facilities for this client yet.")}</div>}
             </div>
           ))}
         </div>

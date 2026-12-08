@@ -66,7 +66,7 @@ export function SectionTitle({ children, aside }: { children: React.ReactNode; a
 
 export function Loading({ text }: { text?: string }) {
   const { t } = useLang();
-  return <div className="py-16 text-center text-sm text-muted">{text ?? t("جاري التحميل...", "Loading...")}</div>;
+  return <div className="py-16 text-center text-sm text-muted">{text ?? t("جارٍ التحميل...", "Loading...")}</div>;
 }
 
 export function ErrorBox({ msg }: { msg: string }) {
@@ -130,7 +130,7 @@ export function Tag({ tone = "muted", children }: { tone?: "ok" | "warn" | "bad"
 /** القرار المتوقع. لا يُعرض «جاهزة» ولا «غير جاهزة» قبل اكتمال التقييم */
 export function Verdict({ pass, hasData, incomplete = false }: { pass: boolean; hasData: boolean; incomplete?: boolean }) {
   const { t } = useLang();
-  const [tone, label] = !hasData ? ["muted", t("بدون تقييم", "Not assessed")] as const
+  const [tone, label] = !hasData ? ["muted", t("دون تقييم", "Not assessed")] as const
     : incomplete ? ["warn", t("التقييم غير مكتمل", "Assessment incomplete")] as const
     : pass ? ["ok", t("جاهزة للاعتماد", "Ready for accreditation")] as const : ["bad", t("غير جاهزة", "Not ready")] as const;
   return (

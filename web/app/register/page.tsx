@@ -45,7 +45,7 @@ export default function Register() {
     router.replace("/portal");
   }
 
-  if (!ready) return <div className="grid min-h-screen place-items-center text-muted">{t("جاري التحميل...", "Loading...")}</div>;
+  if (!ready) return <div className="grid min-h-screen place-items-center text-muted">{t("جارٍ التحميل...", "Loading...")}</div>;
 
   return (
     <div className="min-h-screen bg-canvas">
@@ -54,18 +54,18 @@ export default function Register() {
           <Link href="/"><Brand /></Link>
           <div className="flex items-center gap-4">
             <LangToggle />
-            <button className="text-[13px] font-semibold text-muted hover:text-ink" onClick={() => supabase().auth.signOut().then(() => router.replace("/"))}>{t("خروج", "Sign out")}</button>
+            <button className="text-[13px] font-semibold text-muted hover:text-ink" onClick={() => supabase().auth.signOut().then(() => router.replace("/"))}>{t("تسجيل الخروج", "Sign out")}</button>
           </div>
         </div>
       </header>
       <main className="mx-auto max-w-3xl px-5 py-10">
         <div className="eyebrow">{t("الخطوة الأخيرة", "Last step")}</div>
-        <h1 className="mt-1 text-2xl font-bold">{t("بيانات منشأتك", "Your facility details")}</h1>
-        <p className="mt-2 text-[14px] text-muted">{t("من هالبيانات نحدد معايير الاعتماد اللي تنطبق على منشأتك.", "We use these details to pick the accreditation standards that apply to your facility.")}</p>
+        <h1 className="mt-1 text-2xl font-bold">{t("بيانات المنشأة", "Your facility details")}</h1>
+        <p className="mt-2 text-[14px] text-muted">{t("بناءً على هذه البيانات تُحدَّد معايير الاعتماد المنطبقة على منشأتك.", "We use these details to pick the accreditation standards that apply to your facility.")}</p>
 
         <form onSubmit={submit} className="card mt-8 space-y-6 p-6 sm:p-8">
           <div className="grid gap-4 sm:grid-cols-2">
-            <div><label className="label">{t("اسمك", "Your name")}</label>
+            <div><label className="label">{t("الاسم", "Your name")}</label>
               <input className="input" required value={v.contact} onChange={(e) => setV({ ...v, contact: e.target.value })} /></div>
             <div><label className="label">{t("رقم الجوال", "Mobile number")}</label>
               <input className="input en" required inputMode="tel" placeholder="05xxxxxxxx" value={v.phone} onChange={(e) => setV({ ...v, phone: e.target.value })} /></div>
@@ -73,7 +73,7 @@ export default function Register() {
               <input className="input" required value={v.facility} onChange={(e) => setV({ ...v, facility: e.target.value })} /></div>
             <div><label className="label">{t("المدينة", "City")}</label>
               <input className="input" value={v.city} onChange={(e) => setV({ ...v, city: e.target.value })} /></div>
-            <div className="sm:col-span-2"><label className="label">{t("الجهة المالكة (اختياري، لو تختلف عن اسم المنشأة)", "Owning entity (optional, if different from the facility name)")}</label>
+            <div className="sm:col-span-2"><label className="label">{t("الجهة المالكة (اختياري، إن اختلفت عن اسم المنشأة)", "Owning entity (optional, if different from the facility name)")}</label>
               <input className="input" value={v.owner} onChange={(e) => setV({ ...v, owner: e.target.value })} /></div>
           </div>
 
@@ -108,7 +108,7 @@ export default function Register() {
         <p className="mt-6 text-[12px] text-muted">
           {en
             ? <>Account: <span className="en">{email}</span>. If you are part of the office team, ask a manager to add your email from the “Office team” page.</>
-            : <>الحساب: <span className="en">{email}</span>. إذا كنت من فريق المكتب، اطلب من المدير يضيف بريدك من صفحة «فريق المكتب».</>}
+            : <>الحساب: <span className="en">{email}</span>. إذا كنت من فريق المكتب فاطلب من المدير إضافة بريدك من صفحة «فريق المكتب».</>}
         </p>
       </main>
     </div>
