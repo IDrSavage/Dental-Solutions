@@ -145,7 +145,7 @@ export default function ReportPage() {
         {gaps.length === 0 ? <div className="text-sm text-muted">{t("لا توجد فجوات في المعايير المقيّمة.", "No gaps in the assessed standards.")}</div> : (
           <table className="tbl">
             <thead><tr>
-              <th>{t("الرمز", "Code")}</th><th>{t("المعيار الفرعي", "Sub-standard")}</th><th>{t("الدرجة", "Score")}</th><th>{t("الملاحظة", "Note")}</th>
+              <th>{t("الرمز", "Code")}</th><th>{t("المعيار الفرعي", "Sub-standard")}</th><th>{t("الدرجة", "Score")}</th><th>{t("التعليق", "Comment")}</th>
             </tr></thead>
             <tbody>
               {gaps.map(({ sub, r, st }) => (

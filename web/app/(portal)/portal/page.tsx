@@ -102,6 +102,19 @@ export default function PortalHome() {
                   </>
                 )}
               </div>
+              {f.client_shared && (
+                <div className="mt-6 border-t border-line pt-5">
+                  <div className="eyebrow">{t("العمل مع فريقنا", "Working with our team")}</div>
+                  <p className="mt-2 text-[14px] leading-7 text-muted">
+                    {t("خطة العمل تبيّن البنود التي تحتاج إلى استكمال بحسب تقييم فريقنا، وصفحة الوثائق لرفع وثائق المنشأة ومتابعة مراجعتها.",
+                      "The action plan lists the items that need work according to our team's assessment. The documents page is where you upload your documents and follow their review.")}
+                  </p>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <Link href={`/portal/actions/${f.id}`} className="btn btn-primary">{t("خطة العمل", "Action plan")}</Link>
+                    <Link href={`/portal/documents/${f.id}`} className="btn btn-ghost">{t("الوثائق المطلوبة", "Required documents")}</Link>
+                  </div>
+                </div>
+              )}
             </div>
             <UpgradeCta facilityId={f.id} facilityName={f.name} onSent={load} />
           </div>

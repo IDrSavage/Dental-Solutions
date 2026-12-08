@@ -9,11 +9,12 @@ import { daysUntil } from "@/lib/labels";
 import { useLang } from "@/components/lang";
 import { Explain } from "@/components/requirements";
 import { useRefResolver } from "@/lib/use-refs";
+import { addMonths, cycleCheck, reviewCycle, type Cycle } from "@/lib/review-cycle";
 
 type Required = { id: string; name_en: string; name_ar: string | null; desc_en: string | null; desc_ar: string | null; related_refs: string | null };
-type Policy = { id: string; required_policy_id: string | null; title: string; status: string; approved_on: string | null; next_review_on: string | null; location_note: string | null };
-type Draft = { id?: string; required_policy_id: string | null; title: string; status: string; approved_on: string; next_review_on: string; location_note: string };
-const blank: Draft = { required_policy_id: null, title: "", status: "draft", approved_on: "", next_review_on: "", location_note: "" };
+type Policy = { id: string; required_policy_id: string | null; title: string; status: string; approved_on: string | null; next_review_on: string | null };
+type Draft = { id?: string; required_policy_id: string | null; title: string; status: string; approved_on: string; next_review_on: string };
+const blank: Draft = { required_policy_id: null, title: "", status: "draft", approved_on: "", next_review_on: "" };
 const TONE: Record<string, string> = { draft: "bg-canvas text-muted", approved: "bg-ok-soft text-ok", needs_review: "bg-warn-soft text-warn", retired: "bg-canvas text-muted" };
 
 export default function PoliciesPage() {
@@ -39,7 +40,7 @@ export default function PoliciesPage() {
     setProgramId(p.data?.id ?? null);
     const [r, own] = await Promise.all([
       sb.from("required_policies").select("id, name_en, name_ar, desc_en, desc_ar, related_refs").eq("program_id", p.data?.id ?? "").order("sort_order"),
-      sb.from("facility_policies").select("id, required_policy_id, title, status, approved_on, next_review_on, location_note").eq("facility_id", id).order("title"),
+      sb.from("facility_policies").select("id, required_policy_id, title, status, approved_on, next_review_on").eq("facility_id", id).order("title"),
     ]);
     if (r.error || own.error) return setErr(errMsg(r.error || own.error));
     setRequired(r.data as Required[]); setList(own.data as Policy[]);
@@ -49,7 +50,7 @@ export default function PoliciesPage() {
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (!edit || !fac) return;
-    const row = { title: edit.title, status: edit.status, approved_on: edit.approved_on || null, next_review_on: edit.next_review_on || null, location_note: edit.location_note || null };
+    const row = { title: edit.title, status: edit.status, approved_on: edit.approved_on || null, next_review_on: edit.next_review_on || null };
     const { error } = edit.id ? await supabase().from("facility_policies").update(row).eq("id", edit.id)
       : await supabase().from("facility_policies").insert({ ...row, org_id: fac.org_id, facility_id: id, required_policy_id: edit.required_policy_id });
     if (error) return setErr(errMsg(error));
@@ -61,16 +62,36 @@ export default function PoliciesPage() {
   const extra = list.filter((p) => !p.required_policy_id);
   const approved = required.filter((r) => byRequired.get(r.id)?.status === "approved").length;
   const open = (p: Policy) => setEdit({ id: p.id, required_policy_id: p.required_policy_id, title: p.title, status: p.status,
-    approved_on: p.approved_on ?? "", next_review_on: p.next_review_on ?? "", location_note: p.location_note ?? "" });
+    approved_on: p.approved_on ?? "", next_review_on: p.next_review_on ?? "" });
+  // دورة المراجعة بحسب نوع الوثيقة: تُستنتج من الاسم
+  const reqById = new Map(required.map((r) => [r.id, r]));
+  const cycleOf = (p: { required_policy_id: string | null; title: string }) => reviewCycle(p.required_policy_id ? reqById.get(p.required_policy_id)?.name_en : null, p.title);
+  const cycleText = (c: Cycle) => c.min !== c.max ? t(`من ${c.min / 12} إلى ${c.max / 12} سنوات`, `${c.min / 12} to ${c.max / 12} years`)
+    : c.max === 12 ? t("سنة واحدة", "1 year") : c.max === 24 ? t("سنتان", "2 years") : t(`${c.max / 12} سنوات`, `${c.max / 12} years`);
+  const cycleFlag = (c: Cycle, approved: string | null, review: string | null) => {
+    const k = cycleCheck(c, approved, review);
+    if (k === "over") return <div className="font-semibold text-bad">{t(`يجب ألا تتجاوز دورة المراجعة ${cycleText(c)}`, `The review cycle must not exceed ${cycleText(c)}`)}</div>;
+    if (k === "under") return <div className="font-semibold text-warn">{t(`دورة المراجعة المعتمدة لهذا النوع ${cycleText(c)}`, `The review cycle for this type is ${cycleText(c)}`)}</div>;
+    return null;
+  };
   const dates = (p: Policy) => {
     const d = daysUntil(p.next_review_on);
     return (
       <div className="text-xs text-muted">
         <div>{t("اعتماد:", "Approved:")} {fmtDate(p.approved_on)}</div>
         <div className={d != null && d < 30 ? "font-semibold text-bad" : ""}>{t("مراجعة:", "Review:")} {fmtDate(p.next_review_on)}</div>
+        {cycleFlag(cycleOf(p), p.approved_on, p.next_review_on)}
       </div>
     );
   };
+  const editCycle = edit ? cycleOf(edit) : null;
+  /** تغيير تاريخ الاعتماد يحتسب موعد المراجعة، ما لم يكن المستخدم قد كتب موعداً مختلفاً */
+  function setApproved(v: string) {
+    if (!edit || !editCycle) return;
+    const auto = edit.approved_on ? addMonths(edit.approved_on, editCycle.min) : "";
+    const keep = edit.next_review_on && edit.next_review_on !== auto;
+    setEdit({ ...edit, approved_on: v, next_review_on: keep ? edit.next_review_on : v ? addMonths(v, editCycle.min) : "" });
+  }
 
   return (
     <>
@@ -94,7 +115,6 @@ export default function PoliciesPage() {
                     <div className={`${name.cls} text-sm font-semibold`}>{name.text}</div>
                     {!en && r.name_ar && <div className="en text-xs text-muted">{r.name_en}</div>}
                     <Explain ar={r.desc_ar} en={r.desc_en} refs={r.related_refs} resolve={resolve} />
-                    {p?.location_note && <div className="mt-1 text-xs text-muted">{t("مكان الحفظ:", "Kept at:")} {p.location_note}</div>}
                   </div>
                   {p ? dates(p) : null}
                   <span className={`chip ${p ? TONE[p.status] : "bg-bad-soft text-bad"}`}>{p ? L.POLICY_STATUS[p.status] : t("غير مسجلة", "Not recorded")}</span>
@@ -118,8 +138,7 @@ export default function PoliciesPage() {
         <div className="card divide-y divide-line">
           {extra.map((p) => (
             <button key={p.id} disabled={!canEdit} className="flex w-full flex-wrap items-center gap-4 px-5 py-4 text-start hover:bg-[#fbfaf7]" onClick={() => open(p)}>
-              <div className="min-w-48 flex-1"><div className="font-semibold">{p.title}</div>
-                {p.location_note && <div className="text-xs text-muted">{p.location_note}</div>}</div>
+              <div className="min-w-48 flex-1"><div className="font-semibold">{p.title}</div></div>
               <span className={`chip ${TONE[p.status]}`}>{L.POLICY_STATUS[p.status]}</span>
               {dates(p)}
             </button>
@@ -134,12 +153,17 @@ export default function PoliciesPage() {
               <div><label className="label">{t("اسم السياسة", "Policy name")}</label><input className="input" required value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} /></div>
             )}
             <div className="grid grid-cols-2 gap-3">
-              <div><label className="label">{t("الحالة", "Status")}</label><select className="input" value={edit.status} onChange={(e) => setEdit({ ...edit, status: e.target.value })}>
+              <div className="col-span-2"><label className="label">{t("الحالة", "Status")}</label><select className="input" value={edit.status} onChange={(e) => setEdit({ ...edit, status: e.target.value })}>
                 {Object.entries(L.POLICY_STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
-              <div><label className="label">{t("مكان الحفظ", "Where it is kept")}</label><input className="input" value={edit.location_note} onChange={(e) => setEdit({ ...edit, location_note: e.target.value })} /></div>
-              <div><label className="label">{t("تاريخ الاعتماد", "Approval date")}</label><input className="input" type="date" value={edit.approved_on} onChange={(e) => setEdit({ ...edit, approved_on: e.target.value })} /></div>
+              <div><label className="label">{t("تاريخ الاعتماد", "Approval date")}</label><input className="input" type="date" value={edit.approved_on} onChange={(e) => setApproved(e.target.value)} /></div>
               <div><label className="label">{t("موعد المراجعة", "Review date")}</label><input className="input" type="date" value={edit.next_review_on} onChange={(e) => setEdit({ ...edit, next_review_on: e.target.value })} /></div>
             </div>
+            {editCycle && (
+              <div className="text-xs text-muted">
+                {t(`دورة المراجعة لهذا النوع: ${cycleText(editCycle)}. يُحتسب موعد المراجعة من تاريخ الاعتماد ويمكن تعديله.`, `Review cycle for this type: ${cycleText(editCycle)}. The review date is worked out from the approval date and can be changed.`)}
+                {cycleFlag(editCycle, edit.approved_on || null, edit.next_review_on || null)}
+              </div>
+            )}
             <button className="btn btn-primary w-full">{t("حفظ", "Save")}</button>
           </form>
         )}

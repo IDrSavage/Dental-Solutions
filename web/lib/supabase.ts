@@ -31,6 +31,11 @@ const AUTH: [string, string, string][] = [
 
 /** رسائل قاعدة البيانات (عربية في الأصل) ومقابلها الإنجليزي */
 const DB_EN: [string, string][] = [
+  ["ليست لديك صلاحية على هذه المنشأة", "You do not have access to this facility"],
+  ["ليست لديك صلاحية على هذا البند", "You do not have access to this item"],
+  ["هذا البند مغلق من المكتب", "This item has been closed by the office"],
+  ["الحالة غير متاحة", "That status is not available"],
+  ["الوثيقة غير موجودة", "Document not found"],
   ["المنشأة غير موجودة أو ليس لك صلاحية عليها", "Facility not found, or you do not have access to it"],
   ["مكتبة المعايير لهذا النوع غير محمّلة", "The standards for this facility type are not loaded yet"],
   ["المعايير لهذا النوع غير محمّلة", "The standards for this facility type are not loaded yet"],

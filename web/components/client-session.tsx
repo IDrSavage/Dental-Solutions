@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useLang } from "@/components/lang";
 import { errMsg, supabase } from "@/lib/supabase";
 
-export type ClientFacility = { id: string; name: string; facility_type: string; city: string | null };
+export type ClientFacility = { id: string; name: string; facility_type: string; city: string | null; org_id: string; client_shared: boolean };
 export type ClientSession = {
   userId: string; email: string; fullName: string;
   clientId: string; clientName: string; phone: string | null;
@@ -34,7 +34,7 @@ export function ClientProvider({ children }: { children: React.ReactNode }) {
     const cl = (rows as { client_id: string; name: string; contact_name: string | null; contact_phone: string | null }[] | null)?.[0];
     if (!cl) { router.replace("/start"); return; }
     const { data: facs, error: fe } = await sb.from("facilities")
-      .select("id, name, facility_type, city").eq("client_id", cl.client_id).order("created_at");
+      .select("id, name, facility_type, city, org_id, client_shared").eq("client_id", cl.client_id).order("created_at");
     if (fe) { setErr(errMsg(fe)); return; }
     setC({
       userId: user.id, email: user.email ?? "", fullName: cl?.contact_name ?? user.email ?? "",

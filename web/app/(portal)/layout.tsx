@@ -33,6 +33,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       <footer className="no-print border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-2 px-4 py-4 text-[11.5px] text-muted md:px-8">
           <span>{t("حلول الأسنان للاستشارات وتطوير الأعمال", "Dental Solutions for Consulting and Business Development")}</span>
+          <span>{t("جهة استشارية مستقلة، غير تابعة للمركز السعودي لاعتماد المنشآت الصحية.", "An independent consulting firm, not affiliated with the Saudi Central Board for Accreditation of Healthcare Institutions.")}</span>
           <span>{t("المنصة لا تطلب ولا تحفظ أي بيانات مرضى", "The platform does not ask for or store any patient data")}</span>
         </div>
       </footer>

@@ -61,6 +61,7 @@ export default function Landing() {
             <a href="#services" className="hover:text-ink">{t("الخدمات", "Services")}</a>
             <a href="#how" className="hover:text-ink">{t("كيف نعمل", "How it works")}</a>
             <a href="#who" className="hover:text-ink">{t("لمن", "Who it is for")}</a>
+            <a href="#disclaimer" className="hover:text-ink">{t("توضيح", "Disclaimer")}</a>
             <a href="#request" className="hover:text-ink">{t("تواصل معنا", "Contact")}</a>
           </nav>
           <div className="ms-auto flex items-center gap-2">
@@ -205,6 +206,24 @@ export default function Landing() {
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* توضيح: الاستقلال عن جهة الاعتماد */}
+      <section id="disclaimer" className="scroll-mt-16 border-b border-line bg-paper">
+        <div className="mx-auto grid max-w-6xl gap-x-12 gap-y-6 px-5 py-16 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+          <div>
+            <div className="eyebrow">{t("توضيح", "Disclaimer")}</div>
+            <h2 className="hl mt-2 text-[24px] font-bold">{t("جهة استشارية مستقلة", "An independent consulting firm")}</h2>
+          </div>
+          <div className="divide-y divide-line border-y border-line text-[14.5px] leading-8">
+            <p className="py-4">{t("يتمتع فريق حلول الأسنان بخبرة عملية في مجال اعتماد المنشآت الصحية، ويقدّم خدماته بصفته جهة استشارية.",
+              "The Dental Solutions team has practical experience in healthcare accreditation and offers its services as a consulting firm.")}</p>
+            <p className="py-4">{t("حلول الأسنان لا تتبع المركز السعودي لاعتماد المنشآت الصحية (سباهي) ولا تمثّله.",
+              "Dental Solutions is not affiliated with the Saudi Central Board for Accreditation of Healthcare Institutions (CBAHI) and does not represent it.")}</p>
+            <p className="py-4">{t("قرار الاعتماد يصدر عن المركز وحده، وما تعرضه المنصة من نسب ونتائج تقديرٌ لجاهزية المنشأة وليس قرار اعتماد.",
+              "The accreditation decision is made by CBAHI alone. The scores and results shown on this platform are an estimate of a facility's readiness, not an accreditation decision.")}</p>
           </div>
         </div>
       </section>

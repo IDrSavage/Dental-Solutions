@@ -7,6 +7,8 @@ import { Empty, ErrorBox, Loading, Modal, PageHeader } from "@/components/ui";
 import { FacilityNav } from "@/components/facility-nav";
 import { daysAr, daysUntil } from "@/lib/labels";
 import { useLang } from "@/components/lang";
+import { CELL, DateCell } from "@/components/inline-cells";
+import { ClientShare } from "@/components/client-share";
 
 type Item = {
   id: string; title: string; description: string | null; owner_name: string | null; owner_role: string | null;
@@ -53,6 +55,13 @@ export default function ActionsPage() {
     setEdit(null); load();
   }
 
+  /** تعديل المسؤول أو الموعد من الجدول مباشرة */
+  async function quickField(it: Item, patch: Partial<Pick<Item, "owner_name" | "owner_role" | "due_date">>) {
+    setItems((cur) => cur && cur.map((x) => (x.id === it.id ? { ...x, ...patch } : x)));
+    const { error } = await supabase().from("action_items").update(patch).eq("id", it.id);
+    if (error) { setErr(errMsg(error)); load(); }
+  }
+
   async function quickStatus(it: Item, st: string) {
     const { error } = await supabase().from("action_items")
       .update({ status: st, closed_at: ["done", "verified"].includes(st) ? new Date().toISOString() : null }).eq("id", it.id);
@@ -70,6 +79,7 @@ export default function ActionsPage() {
       <PageHeader tabs={<FacilityNav id={id} />} title={fac?.name ?? ""} sub={t("خطة العمل التصحيحية", "Corrective action plan")} back={{ href: "/dashboard", label: t("لوحة المتابعة", "Dashboard") }}
         actions={canEdit && <button className="btn btn-primary" onClick={() => setEdit({ ...blank })}>{t("+ بند جديد", "+ New item")}</button>} />
       <ErrorBox msg={err} />
+      <ClientShare facilityId={id} />
       <div className="no-print mb-4 flex flex-wrap gap-2 text-sm">
         {[["active", `${t("الحالية", "Current")} (${(counts.open ?? 0) + (counts.in_progress ?? 0)})`], ["done", `${t("المنجزة", "Done")} (${counts.done ?? 0})`],
           ["verified", `${t("تم التحقق", "Verified")} (${counts.verified ?? 0})`], ["all", `${t("الكل", "All")} (${items.length})`]].map(([k, l]) => (
@@ -77,7 +87,7 @@ export default function ActionsPage() {
         ))}
         {overdue > 0 && <span className="chip self-center bg-bad-soft text-bad">{overdue} {t("متأخر", "overdue")}</span>}
       </div>
-      {shown.length === 0 ? <Empty title={t("لا توجد بنود", "No items")}>{t("أنشئ البنود من تقرير الفجوات بضغطة واحدة، أو أضف بنداً يدوياً.", "Create items from the gap report in one click, or add one by hand.")}</Empty> : (
+      {shown.length === 0 ? <Empty title={t("لا توجد بنود", "No items")}>{t("تُضاف البنود تلقائياً عند تقييم بند بدرجة «جزئي» أو «غير مستوفى»، ويمكن إضافة بند يدوياً.", "Items are added automatically when an item is scored Partial or Not met. You can also add one by hand.")}</Empty> : (
         <div className="card overflow-x-auto">
           <table className="tbl">
             <thead><tr>
@@ -96,9 +106,23 @@ export default function ActionsPage() {
                       {it.substandards && <div className={`${ct(it.substandards.text_ar, it.substandards.text_en).cls} mt-1 line-clamp-2 text-xs text-muted`}><span className="code">{it.substandards.code}</span>: {ct(it.substandards.text_ar, it.substandards.text_en).text}</div>}
                       {it.description && <div className="mt-1 text-xs">{it.description}</div>}
                     </td>
-                    <td className="text-xs">{it.owner_name ?? "-"}{it.owner_role && <div className="text-muted">{it.owner_role}</div>}</td>
+                    <td className="min-w-40 text-xs">
+                      {canEdit ? (
+                        <>
+                          <input key={"n" + (it.owner_name ?? "")} className={CELL} defaultValue={it.owner_name ?? ""} placeholder={t("اسم المسؤول", "Owner name")} aria-label={t("اسم المسؤول", "Owner name")}
+                            onBlur={(e) => { const v = e.target.value.trim() || null; if (v !== it.owner_name) quickField(it, { owner_name: v }); }} />
+                          <input key={"r" + (it.owner_role ?? "")} className={`${CELL} text-muted`} defaultValue={it.owner_role ?? ""} placeholder={t("المنصب", "Position")} aria-label={t("المنصب", "Position")}
+                            onBlur={(e) => { const v = e.target.value.trim() || null; if (v !== it.owner_role) quickField(it, { owner_role: v }); }} />
+                        </>
+                      ) : <>{it.owner_name ?? "-"}{it.owner_role && <div className="text-muted">{it.owner_role}</div>}</>}
+                    </td>
                     <td><span className={`chip ${PR_TONE[it.priority]}`}>{L.PRIORITY[it.priority]}</span></td>
-                    <td className={`whitespace-nowrap text-xs ${late ? "font-semibold text-bad" : ""}`}>{fmtDate(it.due_date)}{late && <div>{t(`متأخر ${daysAr(-d!)}`, `${-d!} days overdue`)}</div>}</td>
+                    <td className={`whitespace-nowrap text-xs ${late ? "font-semibold text-bad" : ""}`}>
+                      {canEdit ? (
+                        <DateCell value={it.due_date} label={t("الموعد", "Due date")} empty={t("تحديد الموعد", "Set a date")} onChange={(v) => quickField(it, { due_date: v })} />
+                      ) : fmtDate(it.due_date)}
+                      {late && <div className="px-1.5">{t(`متأخر ${daysAr(-d!)}`, `${-d!} days overdue`)}</div>}
+                    </td>
                     <td>
                       {canEdit ? (
                         <select className={`rounded-sm border-0 px-2 py-1 text-xs font-semibold ${ST_TONE[it.status]}`} value={it.status} onChange={(e) => quickStatus(it, e.target.value)}>

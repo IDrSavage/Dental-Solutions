@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { errMsg, supabase } from "@/lib/supabase";
 import { BackLink, Bar, ErrorBox, Loading, Pct, Verdict } from "@/components/ui";
 import { useAssessment } from "@/lib/use-assessment";
@@ -32,6 +32,15 @@ export function AssessmentWorkspace({ id, userId, canEdit, mode, backHref, repor
   const [filter, setFilter] = useState<"all" | "todo" | "gaps" | "needs">("all");
   const [q, setQ] = useState("");
   const [saving, setSaving] = useState(0);
+  // نسخة فورية من بنود خطة العمل: تمنع إضافة البند مرتين عند ضغطتين متتاليتين
+  const actionRef = useRef<Set<string>>(new Set());
+  useEffect(() => { actionRef.current = A.actionSubs; }, [A.actionSubs]);
+  const chain = useRef<Map<string, Promise<void>>>(new Map());
+  function queued(subId: string, run: () => Promise<void>) {
+    const p = (chain.current.get(subId) ?? Promise.resolve()).then(run, run);
+    chain.current.set(subId, p);
+    return p;
+  }
 
   const currentChapter = chapterId ?? A.chapters[0]?.id ?? null;
   const subsByStd = useMemo(() => {
@@ -86,9 +95,55 @@ export function AssessmentWorkspace({ id, userId, canEdit, mode, backHref, repor
     if (error) {
       A.setErr(t("تعذّر الحفظ: ", "Not saved: ") + errMsg(error));
       const back = new Map(A.responses); if (prev) back.set(sub.id, prev); else back.delete(sub.id); A.setResponses(back);
-    } else if (data && !prev?.id) {
-      A.setResponses((cur) => { const c = new Map(cur); const r = c.get(sub.id); if (r) c.set(sub.id, { ...r, id: data.id }); return c; });
+    } else {
+      if (data && !prev?.id) A.setResponses((cur) => { const c = new Map(cur); const r = c.get(sub.id); if (r) c.set(sub.id, { ...r, id: data.id }); return c; });
+      if ("score" in patch || "is_na" in patch || "needs_consultant" in patch) await queued(sub.id, () => syncAction(sub, next, data?.id ?? prev?.id ?? null));
+      else if ("note" in patch) await queued(sub.id, () => syncActionNote(sub, prev?.note ?? null, next.note));
     }
+  }
+
+  function markAction(subId: string, on: boolean) {
+    const ns = new Set(actionRef.current);
+    if (on) ns.add(subId); else ns.delete(subId);
+    actionRef.current = ns; A.setActionSubs(ns);
+  }
+
+  /** في تقييم المكتب: «جزئي» أو «غير مستوفى» يضيف البند إلى خطة العمل تلقائياً، وزوال الفجوة يلغي البند ما دام لم يبدأ العمل عليه */
+  async function syncAction(sub: Sub, r: Resp | null, respId: string | null) {
+    if (client || !canEdit) return;
+    const gap = !!r && !r.is_na && r.score != null && r.score < 2;
+    const has = actionRef.current.has(sub.id);
+    const sb = supabase();
+    if (gap && !has) {
+      markAction(sub.id, true);
+      const st = A.standards.find((x) => x.id === sub.standard_id);
+      const priority = st?.is_core ? "critical" : r!.score === 0 ? "high" : "medium";
+      const old = await sb.from("action_items").select("id").eq("assessment_id", head.id).eq("substandard_id", sub.id).eq("status", "cancelled").limit(1);
+      const { error } = old.data?.length
+        ? await sb.from("action_items").update({ status: "open", closed_at: null, priority, response_id: respId, description: r!.note ?? null }).eq("id", old.data[0].id)
+        : await sb.from("action_items").insert({
+          org_id: head.org_id, facility_id: head.facility_id, assessment_id: head.id, response_id: respId, substandard_id: sub.id,
+          title: t(`استيفاء ${sub.code}`, `Meet ${sub.code}`), description: r!.note ?? null, priority, created_by: userId,
+        });
+      if (old.error || error) { markAction(sub.id, false); A.setErr(errMsg(old.error || error)); }
+    } else if (!gap && has) {
+      const { data, error } = await sb.from("action_items").update({ status: "cancelled" })
+        .eq("assessment_id", head.id).eq("substandard_id", sub.id).eq("status", "open").select("id");
+      if (error) return A.setErr(errMsg(error));
+      const left = await sb.from("action_items").select("id").eq("assessment_id", head.id).eq("substandard_id", sub.id).neq("status", "cancelled").limit(1);
+      if (data?.length && !left.data?.length) markAction(sub.id, false);
+    }
+  }
+
+  /** التعليق هو وصف بند خطة العمل، ما لم يُعدَّل الوصف يدوياً في الخطة */
+  async function syncActionNote(sub: Sub, before: string | null, after: string | null) {
+    if (client || !canEdit || !actionRef.current.has(sub.id)) return;
+    const sb = supabase();
+    const cur = await sb.from("action_items").select("id, description").eq("assessment_id", head.id).eq("substandard_id", sub.id).in("status", ["open", "in_progress"]);
+    const ids = (cur.data ?? []).filter((a) => !a.description || a.description === before).map((a) => a.id);
+    if (!ids.length) return;
+    const { error } = await sb.from("action_items").update({ description: after }).in("id", ids);
+    if (error) A.setErr(errMsg(error));
   }
 
   async function clearScore(sub: Sub) {
@@ -97,7 +152,7 @@ export function AssessmentWorkspace({ id, userId, canEdit, mode, backHref, repor
     if (!r.note && !r.document_status && !r.needs_consultant) {
       const m = new Map(A.responses); m.delete(sub.id); A.setResponses(m);
       const { error } = await supabase().from("assessment_responses").delete().eq("assessment_id", head.id).eq("substandard_id", sub.id);
-      if (error) A.setErr(errMsg(error));
+      if (error) A.setErr(errMsg(error)); else await queued(sub.id, () => syncAction(sub, null, null));
     } else save(sub, { score: null, is_na: false, needs_consultant: false });
   }
 
@@ -108,15 +163,9 @@ export function AssessmentWorkspace({ id, userId, canEdit, mode, backHref, repor
     if (error) A.setErr(errMsg(error));
   }
 
-  async function addAction(sub: Sub, st: Standard) {
-    const r = A.responses.get(sub.id);
-    const { error } = await supabase().from("action_items").insert({
-      org_id: head.org_id, facility_id: head.facility_id, assessment_id: head.id, response_id: r?.id ?? null,
-      substandard_id: sub.id, title: t(`استيفاء ${sub.code}`, `Meet ${sub.code}`), description: r?.note ?? null,
-      priority: st.is_core ? "critical" : r?.score === 0 ? "high" : "medium", created_by: userId,
-    });
-    if (error) return A.setErr(errMsg(error));
-    A.setActionSubs(new Set([...A.actionSubs, sub.id]));
+  async function addAction(sub: Sub) {
+    const r = A.responses.get(sub.id) ?? null;
+    await queued(sub.id, () => syncAction(sub, r, r?.id ?? null));
   }
 
   async function setStatus(status: string) {
@@ -247,7 +296,7 @@ export function AssessmentWorkspace({ id, userId, canEdit, mode, backHref, repor
                           else save(sub, v === "na" ? { is_na: true, score: null, needs_consultant: false } : { is_na: false, score: v, needs_consultant: false });
                         }}
                         onNeeds={() => { const cur = A.responses.get(sub.id); if (cur?.needs_consultant) clearScore(sub); else save(sub, { needs_consultant: true }); }}
-                        onPatch={(p) => save(sub, p)} onAction={() => addAction(sub, st)} />
+                        onPatch={(p) => save(sub, p)} onAction={() => addAction(sub)} />
                     ))}
                   </div>
                 </section>
@@ -268,9 +317,15 @@ function SubRow({ sub, st, r, canEdit, hasAction, client, selfAsm, onScore, onNe
   const { t, L, c: ct, en } = useLang();
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState(r?.note ?? "");
-  const [loc, setLoc] = useState(r?.document_location ?? "");
+  const wantFocus = useRef(false);
   const isGap = r && !r.is_na && r.score != null && r.score < 2;
   void st;
+  // «جزئي» أو «غير مستوفى»: تُفتح خانة التعليق مباشرة ويُوضع المؤشر فيها. الكتابة اختيارية
+  function score(v: number | "na") {
+    const active = v === "na" ? !!r?.is_na : !r?.is_na && r?.score === v;
+    if (canEdit && !active && (v === 0 || v === 1)) { wantFocus.current = true; setOpen(true); }
+    onScore(v);
+  }
   const txt = ct(sub.text_ar, sub.text_en);
   const dir = txt.ltr ? "ltr" : "rtl";
 
@@ -281,7 +336,7 @@ function SubRow({ sub, st, r, canEdit, hasAction, client, selfAsm, onScore, onNe
           <div className="flex flex-wrap items-center gap-2">
             <span className="code text-[13px] font-semibold text-ink">{sub.code}</span>
             {sub.evidence_methods.map((e) => <span key={e} className="chip bg-canvas text-muted">{L.EVIDENCE[e]}</span>)}
-            {r?.note && <span className="chip bg-brand-50 text-brand-700">{t("ملاحظة", "Note")}</span>}
+            {r?.note && <span className="chip bg-brand-50 text-brand-700">{t("تعليق", "Comment")}</span>}
             {!client && r?.needs_consultant && <span className="chip bg-accent-100 text-accent">{t("طلب العميل مستشاراً", "Client asked for a consultant")}</span>}
             {hasAction && <span className="chip bg-warn-soft text-warn">{t("ضمن خطة العمل", "In the action plan")}</span>}
           </div>
@@ -291,7 +346,7 @@ function SubRow({ sub, st, r, canEdit, hasAction, client, selfAsm, onScore, onNe
           {SCORES.map((o) => {
             const active = o.v === "na" ? !!r?.is_na : !r?.is_na && r?.score === o.v;
             return (
-              <button key={String(o.v)} disabled={!canEdit} onClick={() => onScore(o.v)}
+              <button key={String(o.v)} disabled={!canEdit} onClick={() => score(o.v)}
                 className={`rounded-sm border px-2.5 py-1 text-xs font-semibold transition ${active ? o.on : "border-line-strong bg-paper text-muted hover:border-brand-700 hover:text-ink"}`}>
                 {o.v !== "na" && <span className="num me-1">{o.v}</span>}{en ? o.en : o.ar}
               </button>
@@ -306,14 +361,15 @@ function SubRow({ sub, st, r, canEdit, hasAction, client, selfAsm, onScore, onNe
         </div>
       </div>
       <div dir={dir} className="mt-2 flex flex-wrap gap-4 text-xs">
-        <button className="font-semibold text-brand-700 hover:underline" onClick={() => setOpen(!open)}>{open ? t("إخفاء التفاصيل", "Hide details") : t("ملاحظة ووثيقة", "Note and document")}</button>
+        <button className="font-semibold text-brand-700 hover:underline" onClick={() => setOpen(!open)}>{open ? t("إخفاء التفاصيل", "Hide details") : t("تعليق ووثيقة", "Comment and document")}</button>
         {canEdit && !client && isGap && !hasAction && <button className="font-semibold text-warn hover:underline" onClick={onAction}>{t("+ إضافة إلى خطة العمل", "+ Add to action plan")}</button>}
       </div>
       {open && (
-        <div className="mt-3 grid gap-3 border border-line bg-canvas p-3 md:grid-cols-3">
+        <div className="mt-3 grid gap-3 border border-line bg-canvas p-3 md:grid-cols-4">
           <div className="md:col-span-3">
-            <label className="label">{t("الملاحظة (ما الناقص، وما الدليل الموجود)", "Note (what is missing, and what evidence exists)")}</label>
-            <textarea className="input" rows={2} value={note} disabled={!canEdit} onChange={(e) => setNote(e.target.value)}
+            <label className="label">{t("التعليق (ما الناقص، وما الدليل الموجود)", "Comment (what is missing, and what evidence exists)")}</label>
+            <textarea ref={(el) => { if (el && wantFocus.current) { wantFocus.current = false; el.focus(); } }} className="input" rows={2} value={note}
+              placeholder={isGap ? (client ? t("اختياري: اذكروا ما ينقص هذا البند", "Optional: say what is missing for this item") : t("اكتب ما ينقص هذا البند. يُنقل التعليق إلى خطة العمل", "Write what is missing. The comment goes into the action plan")) : undefined} disabled={!canEdit} onChange={(e) => setNote(e.target.value)}
               onBlur={() => note !== (r?.note ?? "") && onPatch({ note: note.trim() || null })} />
           </div>
           <div>
@@ -322,11 +378,6 @@ function SubRow({ sub, st, r, canEdit, hasAction, client, selfAsm, onScore, onNe
               <option value="">-</option>
               {Object.entries(L.DOC_STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select>
-          </div>
-          <div className="md:col-span-2">
-            <label className="label">{t("مكان الوثيقة", "Document location")}</label>
-            <input className="input" disabled={!canEdit} value={loc} placeholder={t("مثال: ملف الجودة - الرف 2 / النظام الإلكتروني", "Example: Quality binder - shelf 2 / electronic system")}
-              onChange={(e) => setLoc(e.target.value)} onBlur={() => loc !== (r?.document_location ?? "") && onPatch({ document_location: loc.trim() || null })} />
           </div>
         </div>
       )}
