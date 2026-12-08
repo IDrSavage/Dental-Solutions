@@ -81,14 +81,14 @@ export default function ReportPage() {
         </div>
         <Bar value={R.overall} threshold={threshold} className="mt-5 h-2" />
         <div className="mt-2 text-xs text-muted">
-          {t(`حد النجاح ${threshold}٪${prog.core_must_be_full ? " + كل المعايير الأساسية مستوفاة بالكامل" : ""}${prog.min_standard_pct != null ? ` + ما في معيار تحت ${prog.min_standard_pct}٪` : ""}. الحساب = مجموع الدرجات ÷ الحد الأعلى للمعايير الفرعية المقيّمة والمنطبقة.`,
-            `Pass mark ${threshold}%${prog.core_must_be_full ? " + all core standards fully met" : ""}${prog.min_standard_pct != null ? ` + no standard below ${prog.min_standard_pct}%` : ""}. Score = total points ÷ the maximum for the assessed, applicable sub-standards.`)}
+          {t(`حد النجاح ${threshold}٪${prog.core_must_be_full ? " + كل المعايير الأساسية مستوفاة بالكامل" : ""}${prog.min_standard_pct != null ? ` + ما في معيار تحت ${prog.min_standard_pct}٪` : ""}. الحساب = مجموع الدرجات ÷ الحد الأعلى لكل المعايير الفرعية المنطبقة، وغير المقيَّم يُحسب صفراً.`,
+            `Pass mark ${threshold}%${prog.core_must_be_full ? " + all core standards fully met" : ""}${prog.min_standard_pct != null ? ` + no standard below ${prog.min_standard_pct}%` : ""}. Score = total points ÷ the maximum for all applicable sub-standards; unassessed items count as zero.`)}
         </div>
         {R.unanswered > 0 && R.overall != null && (
           <div className="mt-4 border-s-2 border-warn bg-warn-soft p-4 text-sm">
             <span className="font-bold text-warn">{t("التقييم غير مكتمل: ", "Assessment incomplete: ")}</span>
-            {t(`${R.unanswered} معيار فرعي من ${R.total} بدون تقييم. النسبة الحالية محسوبة على ما تم تقييمه فقط، والقرار النهائي يظهر بعد اكتمال التقييم.`,
-              `${R.unanswered} of ${R.total} sub-standards are unanswered. The current score covers only what was assessed, and the final decision shows once the assessment is complete.`)}
+            {t(`${R.unanswered} معيار فرعي من ${R.total} بدون تقييم ومحسوب صفراً. النسبة تطلع مع كل بند يتقيّم، والقرار النهائي يظهر بعد اكتمال التقييم.`,
+              `${R.unanswered} of ${R.total} sub-standards are unanswered and count as zero. The score rises with each assessed item, and the final decision shows once the assessment is complete.`)}
           </div>
         )}
         {R.reasons.length > 0 && R.overall != null && (

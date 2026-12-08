@@ -91,7 +91,7 @@ export default function PortalHome() {
                         ? <span className="num text-4xl font-semibold text-muted">{r.overall_pct}%</span>
                         : <Pct value={r?.overall_pct ?? null} className="text-4xl" />}
                       <span className="pb-1.5 text-[13px] text-muted">
-                        {r?.overall_pct == null ? t("ما جاوبت على أي بند بعد", "You have not answered any item yet") : r.unanswered_items > 0 ? t(`نسبة مؤقتة: باقي ${r.unanswered_items} بند بدون إجابة`, `Provisional score: ${r.unanswered_items} items still unanswered`) : t("جاوبت على كل البنود", "You answered every item")}
+                        {r?.overall_pct == null ? t("ما جاوبت على أي بند بعد", "You have not answered any item yet") : r.unanswered_items > 0 ? t(`باقي ${r.unanswered_items} بند بدون إجابة، والنسبة تطلع كل ما كمّلت`, `${r.unanswered_items} items still unanswered. The score rises as you go`) : t("جاوبت على كل البنود", "You answered every item")}
                       </span>
                     </div>
                     <Bar value={r?.overall_pct ?? null} className="mt-3 h-2" />

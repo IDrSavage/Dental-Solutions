@@ -1,4 +1,7 @@
-// حساب الجاهزية بنفس قواعد سباهي (ونفس منطق v_assessment_readiness في قاعدة البيانات)
+// حساب الجاهزية (نفس منطق v_assessment_readiness في قاعدة البيانات).
+// النسبة تُحسب على كل البنود المنطبقة: البند غير المقيَّم يُحسب صفراً، و«لا ينطبق» خارج الحساب.
+// فتبدأ النسبة منخفضة وتطلع مع كل بند يتقيّم، وما توصل لقيمتها الحقيقية إلا بعد اكتمال التقييم.
+// الفجوات (أساسي ناقص، معيار تحت الحد الأدنى) تُحسب على البنود المقيَّمة فقط حتى لا يُعد غير المقيَّم فجوة.
 import type { Lang } from "./lang-store";
 
 export type Program = {
@@ -18,7 +21,12 @@ export type Resp = {
 };
 
 export type StdScore = {
-  standard: Standard; points: number; max: number; pct: number | null; answered: number; total: number; unanswered: number;
+  standard: Standard; points: number;
+  /** الحد الأعلى للبنود المقيَّمة فقط */ max: number;
+  /** الحد الأعلى لكل البنود المنطبقة، مقيَّمة أو لا */ fullMax: number;
+  /** النسبة على كل البنود المنطبقة. فارغة إذا ما تقيّم أي بند */ pct: number | null;
+  /** النسبة على البنود المقيَّمة فقط، لكشف الفجوات */ scoredPct: number | null;
+  answered: number; total: number; unanswered: number;
 };
 export type ChapterScore = { chapter: Chapter; points: number; max: number; pct: number | null; unanswered: number; total: number; applicable: boolean };
 
@@ -43,12 +51,12 @@ export function computeReadiness(
   }
   const byStandard = new Map<string, StdScore>();
   const byChapter: ChapterScore[] = [];
-  let P = 0, M = 0, U = 0, T = 0;
+  let P = 0, M = 0, S = 0, U = 0, T = 0, coreOpen = 0;
   const coreGaps: StdScore[] = [], belowMin: StdScore[] = [];
 
   for (const ch of [...chapters].sort((a, b) => a.sort_order - b.sort_order)) {
     const isApp = applicable.get(ch.id) ?? true;
-    let cp = 0, cm = 0, cu = 0, ct = 0;
+    let cp = 0, cm = 0, cs = 0, cu = 0, ct = 0;
     for (const st of standards.filter((s) => s.chapter_id === ch.id)) {
       let p = 0, m = 0, a = 0, u = 0;
       const list = subsByStd.get(st.id) ?? [];
@@ -58,26 +66,32 @@ export function computeReadiness(
         if (r.is_na) { a++; continue; }
         p += r.score ?? 0; m += 2; a++;
       }
-      const sc: StdScore = { standard: st, points: p, max: m, pct: pct(p, m), answered: a, total: list.length, unanswered: u };
+      const full = m + 2 * u;
+      const sc: StdScore = { standard: st, points: p, max: m, fullMax: full, pct: m > 0 ? pct(p, full) : null, scoredPct: pct(p, m),
+        answered: a, total: list.length, unanswered: u };
       byStandard.set(st.id, sc);
       if (!isApp) continue;
-      cp += p; cm += m; cu += u; ct += list.length;
+      cp += p; cm += full; cs += m; cu += u; ct += list.length;
       if (st.is_core && m > 0 && p < m) coreGaps.push(sc);
-      if (program.min_standard_pct != null && m > 0 && (sc.pct ?? 0) < program.min_standard_pct) belowMin.push(sc);
+      if (st.is_core && u > 0) coreOpen++;
+      if (program.min_standard_pct != null && m > 0 && (sc.scoredPct ?? 0) < program.min_standard_pct) belowMin.push(sc);
     }
-    byChapter.push({ chapter: ch, points: cp, max: cm, pct: pct(cp, cm), unanswered: cu, total: ct, applicable: isApp });
-    if (isApp) { P += cp; M += cm; U += cu; T += ct; }
+    byChapter.push({ chapter: ch, points: cp, max: cm, pct: cs > 0 ? pct(cp, cm) : null, unanswered: cu, total: ct, applicable: isApp });
+    if (isApp) { P += cp; M += cm; S += cs; U += cu; T += ct; }
   }
 
-  const overall = pct(P, M);
+  const overall = S > 0 ? pct(P, M) : null;
   const threshold = Number(program.pass_threshold_pct);
+  // أسباب عدم الجاهزية. أثناء التقييم لا نكرر «أقل من حد النجاح»: تنبيه «التقييم غير مكتمل» يكفي.
   const reasons: string[] = [];
   if (overall == null) reasons.push(en ? "No standard has been assessed yet" : "ما تم تقييم أي معيار بعد");
-  else if (overall < threshold) reasons.push(en ? `Overall score ${overall}% is below the pass mark ${threshold}%` : `النسبة الكلية ${overall}٪ أقل من حد النجاح ${threshold}٪`);
+  else if (overall < threshold && U === 0) reasons.push(en ? `Overall score ${overall}% is below the pass mark ${threshold}%` : `النسبة الكلية ${overall}٪ أقل من حد النجاح ${threshold}٪`);
   if (program.core_must_be_full && coreGaps.length) reasons.push(en ? `${coreGaps.length} core standards not fully met` : `${coreGaps.length} معيار أساسي غير مستوفى بالكامل`);
   if (program.min_standard_pct != null && belowMin.length)
     reasons.push(en ? `${belowMin.length} standards scored below ${program.min_standard_pct}%` : `${belowMin.length} معيار نسبته أقل من ${program.min_standard_pct}٪`);
-  const wouldPass = reasons.length === 0;
+  const wouldPass = overall != null && overall >= threshold
+    && (!program.core_must_be_full || (coreGaps.length === 0 && coreOpen === 0))
+    && (program.min_standard_pct == null || belowMin.length === 0);
 
   return { overall, points: P, max: M, threshold, coreGaps, belowMin, unanswered: U, total: T, wouldPass, reasons, byStandard, byChapter };
 }

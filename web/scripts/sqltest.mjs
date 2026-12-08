@@ -30,8 +30,12 @@ await db.exec(read("supabase/migrations/0001_init.sql").replace(/create extensio
 await db.exec(read("supabase/migrations/0002_app.sql"));
 await db.exec(read("supabase/migrations/0003_clients.sql"));
 await db.exec(read("supabase/migrations/0004_viewer_readonly.sql"));
+await db.exec(read("supabase/migrations/0005_readiness_docs_policies.sql"));
 const seedPath = "data-private/seed_standards.sql";
 if (existsSync(path.join(root, seedPath))) await db.exec(read(seedPath));
+const docsPath = "data-private/docs_policies.sql";
+const hasDocs = existsSync(path.join(root, docsPath));
+if (hasDocs) await db.exec(read(docsPath));
 await db.exec(read("supabase/demo.sql"));
 
 const one = async (sql, params) => (await db.query(sql, params)).rows[0];
@@ -203,6 +207,38 @@ await as(CONS, async () => {
 });
 await as(CLIENT, async () => {
   ok((await changed("update assessment_responses set note = 'x' where needs_consultant")) === 1, "client still edits own self-assessment after 0004");
+});
+
+// ---------------- 0005: النسبة على كل البنود + شرح الوثائق + السياسات المطلوبة ----------------
+const selfR = await one("select overall_pct, would_pass, core_gaps, unanswered_items from v_assessment_readiness where assessment_id = $1", [selfAsm]);
+ok(Number(selfR.overall_pct) > 0 && Number(selfR.overall_pct) < 2, `one met item out of 349 gives ${selfR.overall_pct}%, not 100%`);
+ok(selfR.would_pass === false, "an incomplete assessment never passes");
+ok(Number(selfR.core_gaps) === 0, "unanswered items are not counted as core gaps");
+const noScore = "not exists (select 1 from assessment_responses r where r.assessment_id = v.assessment_id and not r.is_na and r.score is not null)";
+ok((await cnt(`select count(*) n from v_assessment_readiness v where ${noScore}`)) > 0
+  && (await cnt(`select count(*) n from v_assessment_readiness v where ${noScore} and v.overall_pct is not null`)) === 0,
+  "an assessment with nothing scored shows no percentage");
+const full = await one(`select v.overall_pct, round(100.0 * sum(r.score) filter (where not r.is_na) / nullif(2 * count(*) filter (where not r.is_na), 0), 1) old_pct
+  from v_assessment_readiness v join assessment_responses r on r.assessment_id = v.assessment_id
+  where v.unanswered_items = 0 group by v.assessment_id, v.overall_pct limit 1`);
+ok(!full || Number(full.overall_pct) === Number(full.old_pct), "a complete assessment keeps the same percentage as before");
+
+if (hasDocs) {
+  ok((await cnt("select count(*) n from required_documents where desc_ar is not null and desc_en is not null and related_refs is not null")) === 94, "all 94 documents have an explanation and a linked standard");
+  ok((await cnt("select count(*) n from required_policies")) === 68, "68 required policies loaded (33 dental + 35 ambulatory)");
+}
+await as(CONS, async () => {
+  if (hasDocs) ok((await cnt("select count(*) n from required_policies")) === 68, "consultant reads the required policies");
+  ok(await throws("insert into required_policies (program_id, name_en) select id, 'x' from standard_programs limit 1"), "consultant cannot add to the required policies library");
+  if (hasDocs) {
+    const rp = (await one("select rp.id from required_policies rp join standard_programs p on p.id = rp.program_id join facilities f on f.facility_type = p.facility_type where f.id = $1 limit 1", [vFac])).id;
+    const org = (await one("select org_id from facilities where id = $1", [vFac])).org_id;
+    await db.query("insert into facility_policies (org_id, facility_id, required_policy_id, title, status) values ($1, $2, $3, 'س', 'approved')", [org, vFac, rp]);
+    ok(await throws("insert into facility_policies (org_id, facility_id, required_policy_id, title) values ($1, $2, $3, 'س')", [org, vFac, rp]), "a required policy is recorded once per facility");
+  }
+});
+await as(VIEWER, async () => {
+  ok(await throws("insert into facility_policies (org_id, facility_id, title) select org_id, id, 'x' from facilities limit 1"), "viewer cannot record policies");
 });
 
 await db.exec("set role anon");

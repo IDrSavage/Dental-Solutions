@@ -57,8 +57,8 @@ export default function SelfResult() {
           {R.unanswered > 0 && (
             <div className="mt-6">
               <Notice tone="warn">
-                {t(`باقي ${R.unanswered} بند بدون إجابة${needs > 0 ? `، منها ${needs} علّمتها «يحتاج مستشار»` : ""}. النسبة الحالية على البنود اللي جاوبت عليها فقط، وما تعتبر مستواك النهائي إلا بعد اكتمال التقييم.`,
-                  `${R.unanswered} items are still unanswered${needs > 0 ? `, ${needs} of them marked “Needs consultant”` : ""}. The current score covers only the items you answered and is not your final level until the assessment is complete.`)}
+                {t(`باقي ${R.unanswered} بند بدون إجابة${needs > 0 ? `، منها ${needs} علّمتها «يحتاج مستشار»` : ""}. البند اللي ما جاوبت عليه محسوب صفر، فالنسبة تطلع كل ما كمّلت، وما تعتبر مستواك النهائي إلا بعد اكتمال التقييم.`,
+                  `${R.unanswered} items are still unanswered${needs > 0 ? `, ${needs} of them marked “Needs consultant”` : ""}. Unanswered items count as zero, so the score rises as you go and is not your final level until the assessment is complete.`)}
               </Notice>
             </div>
           )}

@@ -6,8 +6,10 @@ import { useSession } from "@/components/session";
 import { Bar, Empty, ErrorBox, Loading, PageHeader } from "@/components/ui";
 import { FacilityNav } from "@/components/facility-nav";
 import { useLang } from "@/components/lang";
+import { Explain } from "@/components/requirements";
+import { useRefResolver } from "@/lib/use-refs";
 
-type Doc = { id: string; name_en: string; name_ar: string | null; source: string | null; related_refs: string | null; sort_order: number };
+type Doc = { id: string; name_en: string; name_ar: string | null; desc_en: string | null; desc_ar: string | null; source: string | null; related_refs: string | null; sort_order: number };
 type State = { required_document_id: string; status: string; location: string | null };
 const TONE: Record<string, string> = { exists: "bg-ok text-white border-ok", needs_update: "bg-warn text-white border-warn", missing: "bg-bad text-white border-bad" };
 
@@ -19,6 +21,8 @@ export default function DocumentsPage() {
   const [docs, setDocs] = useState<Doc[] | null>(null);
   const [state, setState] = useState<Map<string, State>>(new Map());
   const [err, setErr] = useState("");
+  const [programId, setProgramId] = useState<string | null>(null);
+  const resolve = useRefResolver(programId);
   const canEdit = s.role !== "viewer";
 
   const load = useCallback(async () => {
@@ -28,8 +32,9 @@ export default function DocumentsPage() {
     setFac(f.data);
     const p = await sb.from("standard_programs").select("id").eq("facility_type", f.data.facility_type)
       .order("effective_date", { ascending: false }).limit(1).maybeSingle();
+    setProgramId(p.data?.id ?? null);
     const [d, st] = await Promise.all([
-      sb.from("required_documents").select("id, name_en, name_ar, source, related_refs, sort_order").eq("program_id", p.data?.id ?? "").order("sort_order"),
+      sb.from("required_documents").select("id, name_en, name_ar, desc_en, desc_ar, source, related_refs, sort_order").eq("program_id", p.data?.id ?? "").order("sort_order"),
       sb.from("facility_documents").select("required_document_id, status, location").eq("facility_id", id),
     ]);
     if (d.error || st.error) return setErr(errMsg(d.error || st.error));
@@ -78,11 +83,12 @@ export default function DocumentsPage() {
                 {list.map((d, i) => {
                   const st = state.get(d.id);
                   return (
-                    <div key={d.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                      <div className="num w-6 text-xs text-muted">{i + 1}</div>
+                    <div key={d.id} className="flex flex-wrap items-start gap-3 px-4 py-3">
+                      <div className="num w-6 pt-0.5 text-xs text-muted">{i + 1}</div>
                       <div className="min-w-56 flex-1">
                         <div className="text-sm font-semibold">{ct(d.name_ar, d.name_en).text}</div>
-                        <div className="en text-xs text-muted">{!en && d.name_ar ? d.name_en : ""}{d.related_refs && <span className="code ms-2 font-semibold text-brand-700"> {d.related_refs}</span>}</div>
+                        {!en && d.name_ar && <div className="en text-xs text-muted">{d.name_en}</div>}
+                        <Explain ar={d.desc_ar} en={d.desc_en} refs={d.related_refs} resolve={resolve} />
                       </div>
                       <input className="input w-56 text-xs" placeholder={t("مكان الوثيقة", "Document location")} disabled={!canEdit} defaultValue={st?.location ?? ""}
                         onBlur={(e) => e.target.value !== (st?.location ?? "") && update(d, { location: e.target.value.trim() || null })} />

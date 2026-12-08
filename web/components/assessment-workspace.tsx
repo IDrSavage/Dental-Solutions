@@ -223,7 +223,7 @@ export function AssessmentWorkspace({ id, userId, canEdit, mode, backHref, repor
                       <div className="mb-1 flex items-center gap-2">
                         <span className="code font-semibold text-brand-700">{st.code}</span>
                         {st.is_core && <span className="chip bg-bad-soft text-bad">{t("أساسي: لازم كامل", "Core: must be fully met")}</span>}
-                        {prog.min_standard_pct != null && sc.max > 0 && (sc.pct ?? 0) < prog.min_standard_pct && <span className="chip bg-bad-soft text-bad">{t(`تحت ${prog.min_standard_pct}٪`, `Below ${prog.min_standard_pct}%`)}</span>}
+                        {prog.min_standard_pct != null && sc.max > 0 && (sc.scoredPct ?? 0) < prog.min_standard_pct && <span className="chip bg-bad-soft text-bad">{t(`تحت ${prog.min_standard_pct}٪`, `Below ${prog.min_standard_pct}%`)}</span>}
                       </div>
                       <p className={`${stmt.cls} text-[15px] font-semibold leading-relaxed`}>{stmt.text}</p>
                       {expl.text && (

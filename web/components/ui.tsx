@@ -127,7 +127,7 @@ export function Tag({ tone = "muted", children }: { tone?: "ok" | "warn" | "bad"
   return <span className={`chip ${t}`}>{children}</span>;
 }
 
-/** القرار المتوقع. لا يُعرض «جاهزة» قبل اكتمال التقييم، لأن النسبة محسوبة على المقيَّم فقط */
+/** القرار المتوقع. لا يُعرض «جاهزة» ولا «غير جاهزة» قبل اكتمال التقييم */
 export function Verdict({ pass, hasData, incomplete = false }: { pass: boolean; hasData: boolean; incomplete?: boolean }) {
   const { t } = useLang();
   const [tone, label] = !hasData ? ["muted", t("بدون تقييم", "Not assessed")] as const
