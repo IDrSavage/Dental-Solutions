@@ -1,19 +1,19 @@
 "use client";
+import Image from "next/image";
 import Link from "next/link";
 import { barColor, pctColor } from "@/lib/scoring";
 import { useLang } from "@/components/lang";
 
-/** شعار المكتب: حرفان داخل إطار + الاسم بالعربي والإنجليزي */
+/** شعار المكتب: علامة الشعار + الاسم بالعربي والإنجليزي. على الخلفية الداكنة توضع العلامة فوق مربع أبيض لتبقى واضحة */
 export function Brand({ tone = "dark", size = "md" }: { tone?: "dark" | "light"; size?: "md" | "lg" }) {
   const light = tone === "light";
   const big = size === "lg";
+  const box = big ? 52 : 36;
   return (
     <div className="flex items-center gap-3">
-      <svg width={big ? 44 : 32} height={big ? 44 : 32} viewBox="0 0 32 32" aria-hidden="true" className="shrink-0">
-        <rect x="0.75" y="0.75" width="30.5" height="30.5" fill="none" stroke="var(--color-accent-300)" strokeWidth="1.5" />
-        <text x="16" y="20.5" textAnchor="middle" fontSize="12" fontWeight="600" letterSpacing="0.5"
-          fill={light ? "#fff" : "var(--color-brand-700)"} style={{ fontFamily: "var(--font-latin)" }}>DS</text>
-      </svg>
+      <span className={`grid shrink-0 place-items-center ${light ? "rounded-[3px] bg-white p-[5px]" : ""}`} style={{ width: box, height: box }}>
+        <Image src="/logo-mark.png" alt="" width={243} height={232} priority className="h-full w-full object-contain" />
+      </span>
       <div className="leading-tight">
         <div className={`display font-bold ${big ? "text-2xl" : "text-[15px]"} ${light ? "text-white" : "text-brand-700"}`}>حلول الأسنان</div>
         <div className={`mt-0.5 font-semibold uppercase ${big ? "text-[11px] tracking-[.22em]" : "text-[9px] tracking-[.2em]"} ${light ? "text-accent-300" : "text-accent"}`}
