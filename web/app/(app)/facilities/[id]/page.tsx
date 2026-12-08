@@ -97,7 +97,7 @@ export default function FacilityPage() {
 
       <div className="grid gap-4 md:grid-cols-3">
         <div className="card p-5 md:col-span-2">
-          <div className="eyebrow">{latest?.by_client ? t("آخر تقييم · ذاتي من العميل، ولا يوجد تقييم من المكتب بعد", "Latest assessment · client self-assessment, no office assessment yet") : t("آخر تقييم", "Latest assessment")}</div>
+          <div className="eyebrow">{latest?.by_client ? t("آخر تقييم · ذاتي من العميل، ولا يوجد تقييم من الفريق بعد", "Latest assessment · client self-assessment, no team assessment yet") : t("آخر تقييم", "Latest assessment")}</div>
           {latest && lr ? (
             <div className="mt-2">
               <div className="flex flex-wrap items-center gap-4">

@@ -37,7 +37,7 @@ export default function TeamPage() {
     if (error) setErr(errMsg(error)); load();
   }
   async function remove(uid: string) {
-    if (!confirm(t("هل تريد إزالة العضو من المكتب؟ سيفقد الوصول إلى جميع المنشآت.", "Remove this member from the office? They lose access to all facilities."))) return;
+    if (!confirm(t("هل تريد إزالة العضو من الفريق؟ سيفقد الوصول إلى جميع المنشآت.", "Remove this member from the team? They lose access to all facilities."))) return;
     const { error } = await supabase().from("org_members").delete().eq("org_id", s.orgId).eq("user_id", uid);
     if (error) setErr(errMsg(error)); load();
   }
@@ -45,7 +45,7 @@ export default function TeamPage() {
   if (!list) return err ? <ErrorBox msg={err} /> : <Loading />;
   return (
     <div>
-      <PageHeader eyebrow={t("الإدارة", "Administration")} title={t("فريق المكتب", "Office team")} sub={s.orgName} />
+      <PageHeader eyebrow={t("الإدارة", "Administration")} title={t("الفريق", "Team")} sub={s.orgName} />
       <ErrorBox msg={err} />
       {ok && <Notice tone="ok">{ok}</Notice>}
       <div className="card mb-6 divide-y divide-line">
@@ -74,7 +74,7 @@ export default function TeamPage() {
             </select>
             <button className="btn btn-primary">{t("إضافة", "Add")}</button>
           </div>
-          <div className="text-xs text-muted">{t("المدير: يدير كل شيء ويطّلع على جميع المنشآت، ويمكن أن يكون للمكتب أكثر من مدير. المستشار: يقيّم المنشآت المعيَّن عليها. المشاهد: للقراءة فقط.", "Manager: runs everything and sees all facilities, and there can be more than one. Consultant: assesses the facilities assigned to them. Viewer: read only.")}</div>
+          <div className="text-xs text-muted">{t("المدير: يدير كل شيء ويطّلع على جميع المنشآت، ويمكن أن يكون للفريق أكثر من مدير. المستشار: يقيّم المنشآت المعيَّن عليها. المشاهد: للقراءة فقط.", "Manager: runs everything and sees all facilities, and there can be more than one. Consultant: assesses the facilities assigned to them. Viewer: read only.")}</div>
         </form>
       )}
     </div>

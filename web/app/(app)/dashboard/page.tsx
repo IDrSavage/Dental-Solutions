@@ -64,7 +64,7 @@ export default function Dashboard() {
         actions={s.role === "owner" && <Link href="/clients" className="btn btn-primary">{t("+ عميل أو منشأة", "+ Client or facility")}</Link>} />
       <StatRow>
         <Stat label={t("المنشآت", "Facilities")} value={rows.length} />
-        <Stat label={t("متوسط الجاهزية", "Average readiness")} value={complete.length < assessed.length && avg != null ? <span className="num text-muted">{avg}%</span> : <Pct value={avg} />} hint={t(`منشآت قيّمها المكتب: ${assessed.length}${selfOnly ? `، وبتقييم ذاتي فقط: ${selfOnly}` : ""}`, `${assessed.length} assessed by the office${selfOnly ? `, ${selfOnly} self-assessed only` : ""}`)} />
+        <Stat label={t("متوسط الجاهزية", "Average readiness")} value={complete.length < assessed.length && avg != null ? <span className="num text-muted">{avg}%</span> : <Pct value={avg} />} hint={t(`منشآت قيّمها الفريق: ${assessed.length}${selfOnly ? `، وبتقييم ذاتي فقط: ${selfOnly}` : ""}`, `${assessed.length} assessed by the team${selfOnly ? `, ${selfOnly} self-assessed only` : ""}`)} />
         <Stat label={t("جاهزة للاعتماد", "Ready for accreditation")} value={<span dir="ltr">{ready} / {complete.length}</span>} tone="text-ok"
           hint={complete.length < assessed.length ? t(`تقييمات غير مكتملة لا تُحتسب: ${assessed.length - complete.length}`, `${assessed.length - complete.length} incomplete, not counted`) : t("من التقييمات المكتملة", "Of completed assessments")} />
         <Stat label={t("أقرب زيارة سباهي", "Next CBAHI survey")} value={upcoming ? t(daysAr(daysUntil(upcoming.target_survey_date) ?? 0), `${daysUntil(upcoming.target_survey_date)} days`) : "-"}
@@ -77,7 +77,7 @@ export default function Dashboard() {
           {s.role === "owner"
             ? (en ? <>Start by adding a client and a facility from the <Link className="text-brand-700 underline" href="/clients">clients page</Link>.</>
               : <>ابدأ بإضافة عميل ومنشأة من <Link className="text-brand-700 underline" href="/clients">صفحة العملاء</Link>.</>)
-            : t("اطلب من مدير المكتب تعيينك على منشأة.", "Ask the office manager to assign you to a facility.")}
+            : t("اطلب من المدير تعيينك على منشأة.", "Ask a manager to assign you to a facility.")}
         </Empty>
       ) : (
         <div className="card overflow-x-auto">
@@ -112,7 +112,7 @@ export default function Dashboard() {
                         </Link>
                       ) : <span className="text-xs text-muted">{t("دون تقييم", "Not assessed")}</span>}
                     </td>
-                    <td>{r.latest?.self ? <span className="text-xs text-muted">{t("بانتظار تقييم المكتب", "Awaiting office assessment")}</span>
+                    <td>{r.latest?.self ? <span className="text-xs text-muted">{t("بانتظار تقييم الفريق", "Awaiting team assessment")}</span>
                       : <Verdict pass={!!r.latest?.would_pass} hasData={r.latest?.overall_pct != null} incomplete={(r.latest?.unanswered_items ?? 0) > 0} />}</td>
                     <td>
                       <Link href={`/facilities/${r.id}/actions`} className="text-brand-700 hover:underline">{r.openActions} {t("مفتوح", "open")}</Link>

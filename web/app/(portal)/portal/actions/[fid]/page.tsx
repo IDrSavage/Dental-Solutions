@@ -114,9 +114,9 @@ export default function PortalActions() {
                           <span className={`chip ${PR_TONE[it.priority]}`}>{L.PRIORITY[it.priority]}</span>
                         </div>
                         {sub && <div className={`${sub.cls} mt-1 max-w-3xl text-[13px] leading-relaxed text-muted`}>{sub.text}</div>}
-                        {it.description && <div className="mt-1.5 max-w-3xl border-s-2 border-line ps-3 text-[13px] leading-relaxed"><span className="font-semibold">{t("ملاحظة المكتب: ", "Office note: ")}</span>{it.description}</div>}
+                        {it.description && <div className="mt-1.5 max-w-3xl border-s-2 border-line ps-3 text-[13px] leading-relaxed"><span className="font-semibold">{t("ملاحظة المستشار: ", "Consultant note: ")}</span>{it.description}</div>}
                       </div>
-                      {locked ? <span className="chip bg-ok-soft text-ok">{t("تحقق المكتب من الإنجاز", "Verified by the office")}</span> : (
+                      {locked ? <span className="chip bg-ok-soft text-ok">{t("تحقق المستشار من الإنجاز", "Verified by the consultant")}</span> : (
                         <div className="flex gap-1">
                           {CLIENT_STATUS.map((k) => (
                             <button key={k} onClick={() => it.status !== k && update(it, { status: k })}

@@ -35,7 +35,7 @@ export function ClientShare({ facilityId }: { facilityId: string }) {
       <span className="min-w-56 flex-1 text-muted">
         {on
           ? t("يرى العميل في بوابته خطة العمل وقائمة الوثائق، ويرفع ملفاته ويحدّد المسؤول والموعد لكل بند.", "The client sees the action plan and the document list in their portal, uploads files, and sets an owner and a due date for each item.")
-          : t("خطة العمل والوثائق للمكتب فقط. عند المشاركة تظهر للعميل في بوابته ويتمكن من رفع ملفاته.", "The action plan and documents are office-only. Once shared, the client sees them in their portal and can upload files.")}
+          : t("خطة العمل والوثائق للفريق فقط. عند المشاركة تظهر للعميل في بوابته ويتمكن من رفع ملفاته.", "The action plan and documents are team-only. Once shared, the client sees them in their portal and can upload files.")}
       </span>
       {s.role === "owner" && (
         <button className="btn btn-ghost h-8 px-3 text-xs" disabled={busy} onClick={toggle}>

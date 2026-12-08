@@ -189,7 +189,7 @@ function DocRow({ n, doc, st, files, client, canEdit, userId, resolve, onSave, o
     onSave({ approved_on: v, next_review_on: keep ? st!.next_review_on : v ? addMonths(v, cycle.min) : null });
   }
 
-  const clientChip = pending ? { cls: "bg-info-soft text-brand-700", text: t("بانتظار مراجعة المكتب", "Awaiting office review") }
+  const clientChip = pending ? { cls: "bg-info-soft text-brand-700", text: t("بانتظار مراجعة المستشار", "Awaiting consultant review") }
     : status === "exists" ? { cls: "bg-ok-soft text-ok", text: t("مقبولة", "Accepted") }
     : status === "needs_update" ? { cls: "bg-warn-soft text-warn", text: t("تحتاج إلى تحديث", "Needs updating") }
     : files.length ? { cls: "bg-canvas text-muted", text: t("مرفوعة", "Uploaded") }
@@ -222,7 +222,7 @@ function DocRow({ n, doc, st, files, client, canEdit, userId, resolve, onSave, o
             <span key={f.id} className="inline-flex max-w-full items-center gap-1.5 border border-line bg-canvas px-2 py-1">
               <button type="button" className="max-w-64 truncate font-semibold text-brand-700 hover:underline" title={f.file_name} onClick={() => onOpen(f)}>{f.file_name}</button>
               <span className="text-muted">{fmtSize(f.size_bytes, en)}</span>
-              {!client && <span className="text-muted">· {f.by_client ? t("من العميل", "from the client") : t("من المكتب", "from the office")}</span>}
+              {!client && <span className="text-muted">· {f.by_client ? t("من العميل", "from the client") : t("من الفريق", "from the team")}</span>}
               {canEdit && mine && (confirm === f.id
                 ? <button type="button" className="font-semibold text-bad hover:underline" onClick={async () => { setConfirm(null); await onRemove(f); }}>{t("تأكيد الحذف", "Confirm delete")}</button>
                 : <button type="button" className="text-muted hover:text-bad" aria-label={t("حذف الملف", "Delete file")} onClick={() => setConfirm(f.id)}>{t("حذف", "Delete")}</button>)}
@@ -252,7 +252,7 @@ function DocRow({ n, doc, st, files, client, canEdit, userId, resolve, onSave, o
       )}
 
       {client
-        ? st?.review_note && <div className="ms-9 mt-2 border-s-2 border-warn bg-warn-soft px-3 py-2 text-xs"><span className="font-semibold">{t("ملاحظة المكتب: ", "Office note: ")}</span>{st.review_note}</div>
+        ? st?.review_note && <div className="ms-9 mt-2 border-s-2 border-warn bg-warn-soft px-3 py-2 text-xs"><span className="font-semibold">{t("ملاحظة المستشار: ", "Consultant note: ")}</span>{st.review_note}</div>
         : (status === "needs_update" || st?.review_note || pending) && (
           <input key={st?.review_note ?? ""} className="input ms-9 mt-2 h-8 w-[calc(100%-2.25rem)] text-xs" disabled={!canEdit} defaultValue={st?.review_note ?? ""}
             placeholder={t("ملاحظة للعميل: ما المطلوب تحديثه في هذه الوثيقة", "Note to the client: what needs updating in this document")}

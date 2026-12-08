@@ -107,8 +107,8 @@ export default function Register() {
         </form>
         <p className="mt-6 text-[12px] text-muted">
           {en
-            ? <>Account: <span className="en">{email}</span>. If you are part of the office team, ask a manager to add your email from the “Office team” page.</>
-            : <>الحساب: <span className="en">{email}</span>. إذا كنت من فريق المكتب فاطلب من المدير إضافة بريدك من صفحة «فريق المكتب».</>}
+            ? <>Account: <span className="en">{email}</span>. If you are part of the team, ask a manager to add your email from the “Team” page.</>
+            : <>الحساب: <span className="en">{email}</span>. إذا كنت من الفريق فاطلب من المدير إضافة بريدك من صفحة «الفريق».</>}
         </p>
       </main>
     </div>

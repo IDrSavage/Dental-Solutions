@@ -53,7 +53,7 @@ export default function LibraryPage() {
 
   return (
     <>
-      <PageHeader eyebrow={t("المرجع", "Reference")} title={t("مكتبة المعايير", "Standards library")} sub={t("للقراءة داخل المنصة فقط - نص المعايير محمي بحقوق سباهي.", "For reading inside the platform only - the standards text is CBAHI copyright.")} />
+      <PageHeader eyebrow={t("المرجع", "Reference")} title={t("المعايير", "Standards")} />
       <ErrorBox msg={err} />
       <div className="mb-4 flex flex-wrap gap-2">
         {programs.map((p) => (

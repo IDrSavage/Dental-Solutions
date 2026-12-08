@@ -11,8 +11,8 @@ const NAV = [
   { href: "/dashboard", ar: "لوحة المتابعة", en: "Dashboard" },
   { href: "/clients", ar: "العملاء والمنشآت", en: "Clients and facilities" },
   { href: "/requests", ar: "الطلبات", en: "Requests" },
-  { href: "/library", ar: "مكتبة المعايير", en: "Standards library" },
-  { href: "/team", ar: "فريق المكتب", en: "Office team" },
+  { href: "/library", ar: "المعايير", en: "Standards" },
+  { href: "/team", ar: "الفريق", en: "Team" },
 ];
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -64,7 +64,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       <footer className="no-print border-t border-line">
         <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-2 px-4 py-4 text-[11.5px] text-muted md:px-8">
           <span>{t("حلول الأسنان للاستشارات وتطوير الأعمال", "Dental Solutions for Consulting and Business Development")}</span>
-          <span>{t("لوحة المكتب · لا تتضمن بيانات مرضى", "Office workspace · holds no patient data")}</span>
+          <span>{t("المنصة لا تتضمن بيانات مرضى", "The platform holds no patient data")}</span>
         </div>
       </footer>
     </div>
