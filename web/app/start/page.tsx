@@ -2,10 +2,12 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { errMsg, supabase } from "@/lib/supabase";
+import { useLang } from "@/components/lang";
 
 /** بعد الدخول: فريق المكتب للوحة، والعميل لمنشأته، والحساب الجديد لتسجيل المنشأة */
 export default function Start() {
   const router = useRouter();
+  const { t } = useLang();
   const [err, setErr] = useState("");
   useEffect(() => {
     (async () => {
@@ -23,5 +25,5 @@ export default function Start() {
       router.replace(office === false ? "/setup" : "/register");
     })();
   }, [router]);
-  return <div className="grid min-h-screen place-items-center text-muted">{err || "جاري التحميل..."}</div>;
+  return <div className="grid min-h-screen place-items-center text-muted">{err || t("جاري التحميل...", "Loading...")}</div>;
 }

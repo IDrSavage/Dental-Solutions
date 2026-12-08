@@ -4,17 +4,19 @@ import { useEffect, useState } from "react";
 import { supabase, errMsg } from "@/lib/supabase";
 import { useSession } from "@/components/session";
 import { Bar, Empty, ErrorBox, Loading, PageHeader, Pct, SectionTitle, Stat, StatRow, Verdict } from "@/components/ui";
-import { FACILITY_TYPE, daysUntil, fmtDate } from "@/lib/labels";
+import { daysUntil } from "@/lib/labels";
+import { useLang } from "@/components/lang";
 
 type Row = {
   id: string; name: string; facility_type: string; city: string | null; target_survey_date: string | null;
   clients: { name: string } | null;
-  latest?: { id: string; title: string | null; overall_pct: number | null; would_pass: boolean | null; unanswered_items: number; core_gaps: number };
+  latest?: { id: string; title: string | null; self: boolean; overall_pct: number | null; would_pass: boolean | null; unanswered_items: number; core_gaps: number };
   openActions: number;
 };
 
 export default function Dashboard() {
   const { s } = useSession();
+  const { t, L, en, fmtDate } = useLang();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [err, setErr] = useState("");
 
@@ -23,7 +25,7 @@ export default function Dashboard() {
       const sb = supabase();
       const [f, a, r, act] = await Promise.all([
         sb.from("facilities").select("id, name, facility_type, city, target_survey_date, clients(name)").order("created_at"),
-        sb.from("assessments").select("id, facility_id, title, created_at, status").neq("status", "archived").order("created_at", { ascending: false }),
+        sb.from("assessments").select("id, facility_id, title, created_at, status, by_client").neq("status", "archived").order("created_at", { ascending: false }),
         sb.from("v_assessment_readiness").select("assessment_id, overall_pct, would_pass, unanswered_items, core_gaps"),
         sb.from("action_items").select("facility_id, status").in("status", ["open", "in_progress"]),
       ]);
@@ -31,11 +33,12 @@ export default function Dashboard() {
       if (e) return setErr(errMsg(e));
       const ready = new Map((r.data ?? []).map((x) => [x.assessment_id, x]));
       const out: Row[] = (f.data ?? []).map((fac) => {
-        const asm = (a.data ?? []).find((x) => x.facility_id === fac.id);
+        const mine = (a.data ?? []).filter((x) => x.facility_id === fac.id);
+        const asm = mine.find((x) => !x.by_client) ?? mine[0];   // تقييم المكتب أولاً، وإلا التقييم الذاتي
         const rd = asm ? ready.get(asm.id) : undefined;
         return {
           ...(fac as unknown as Row),
-          latest: asm ? { id: asm.id, title: asm.title, overall_pct: rd?.overall_pct ?? null, would_pass: rd?.would_pass ?? null,
+          latest: asm ? { id: asm.id, title: asm.title, self: !!asm.by_client, overall_pct: rd?.overall_pct ?? null, would_pass: rd?.would_pass ?? null,
             unanswered_items: rd?.unanswered_items ?? 0, core_gaps: rd?.core_gaps ?? 0 } : undefined,
           openActions: (act.data ?? []).filter((x) => x.facility_id === fac.id).length,
         };
@@ -47,7 +50,8 @@ export default function Dashboard() {
   if (err) return <ErrorBox msg={err} />;
   if (!rows) return <Loading />;
 
-  const assessed = rows.filter((r) => r.latest?.overall_pct != null);
+  const assessed = rows.filter((r) => r.latest?.overall_pct != null && !r.latest.self);
+  const selfOnly = rows.filter((r) => r.latest?.self).length;
   const avg = assessed.length ? Math.round(assessed.reduce((t, r) => t + Number(r.latest!.overall_pct), 0) / assessed.length * 10) / 10 : null;
   const complete = assessed.filter((r) => r.latest!.unanswered_items === 0);
   const ready = complete.filter((r) => r.latest!.would_pass).length;
@@ -56,34 +60,36 @@ export default function Dashboard() {
 
   return (
     <>
-      <PageHeader eyebrow="لوحة المتابعة" title={`أهلاً ${s.fullName}`} sub={s.orgName}
-        actions={s.role === "owner" && <Link href="/clients" className="btn btn-primary">+ عميل أو منشأة</Link>} />
+      <PageHeader eyebrow={t("لوحة المتابعة", "Dashboard")} title={t(`أهلاً ${s.fullName}`, `Welcome, ${s.fullName}`)} sub={s.orgName}
+        actions={s.role === "owner" && <Link href="/clients" className="btn btn-primary">{t("+ عميل أو منشأة", "+ Client or facility")}</Link>} />
       <StatRow>
-        <Stat label="المنشآت" value={rows.length} />
-        <Stat label="متوسط الجاهزية" value={<Pct value={avg} />} hint={`${assessed.length} منشأة عليها تقييم`} />
-        <Stat label="جاهزة للاعتماد" value={<span dir="ltr">{ready} / {complete.length}</span>} tone="text-ok"
-          hint={complete.length < assessed.length ? `${assessed.length - complete.length} تقييم غير مكتمل لا يُحسب` : "من التقييمات المكتملة"} />
-        <Stat label="أقرب زيارة سباهي" value={upcoming ? `${daysUntil(upcoming.target_survey_date)} يوم` : "-"}
-          hint={upcoming ? `${upcoming.name} - ${fmtDate(upcoming.target_survey_date)}` : "لا توجد مواعيد"} />
+        <Stat label={t("المنشآت", "Facilities")} value={rows.length} />
+        <Stat label={t("متوسط الجاهزية", "Average readiness")} value={complete.length < assessed.length && avg != null ? <span className="num text-muted">{avg}%</span> : <Pct value={avg} />} hint={t(`${assessed.length} منشأة عليها تقييم من المكتب${selfOnly ? `، و${selfOnly} تقييم ذاتي فقط` : ""}`, `${assessed.length} assessed by the office${selfOnly ? `, ${selfOnly} self-assessed only` : ""}`)} />
+        <Stat label={t("جاهزة للاعتماد", "Ready for accreditation")} value={<span dir="ltr">{ready} / {complete.length}</span>} tone="text-ok"
+          hint={complete.length < assessed.length ? t(`${assessed.length - complete.length} تقييم غير مكتمل لا يُحسب`, `${assessed.length - complete.length} incomplete, not counted`) : t("من التقييمات المكتملة", "Of completed assessments")} />
+        <Stat label={t("أقرب زيارة سباهي", "Next CBAHI survey")} value={upcoming ? t(`${daysUntil(upcoming.target_survey_date)} يوم`, `${daysUntil(upcoming.target_survey_date)} days`) : "-"}
+          hint={upcoming ? <><bdi>{upcoming.name}</bdi> - {fmtDate(upcoming.target_survey_date)}</> : t("لا توجد مواعيد", "No dates set")} />
       </StatRow>
-      <SectionTitle aside={`${rows.length} منشأة`}>المنشآت</SectionTitle>
+      <SectionTitle aside={en ? `${rows.length} ${rows.length === 1 ? "facility" : "facilities"}` : `${rows.length} منشأة`}>{t("المنشآت", "Facilities")}</SectionTitle>
 
       {rows.length === 0 ? (
-        <Empty title="ما فيه منشآت بعد">
-          {s.role === "owner" ? <>ابدأ بإضافة عميل ومنشأة من <Link className="text-brand-700 underline" href="/clients">صفحة العملاء</Link>.</>
-            : "اطلب من مدير المكتب يعيّنك على منشأة."}
+        <Empty title={t("ما فيه منشآت بعد", "No facilities yet")}>
+          {s.role === "owner"
+            ? (en ? <>Start by adding a client and a facility from the <Link className="text-brand-700 underline" href="/clients">clients page</Link>.</>
+              : <>ابدأ بإضافة عميل ومنشأة من <Link className="text-brand-700 underline" href="/clients">صفحة العملاء</Link>.</>)
+            : t("اطلب من مدير المكتب يعيّنك على منشأة.", "Ask the office manager to assign you to a facility.")}
         </Empty>
       ) : (
         <div className="card overflow-x-auto">
           <table className="tbl">
             <thead>
               <tr>
-                <th>المنشأة</th>
-                <th>النوع</th>
-                <th>الجاهزية</th>
-                <th>القرار المتوقع</th>
-                <th>خطة العمل</th>
-                <th>زيارة سباهي</th>
+                <th>{t("المنشأة", "Facility")}</th>
+                <th>{t("النوع", "Type")}</th>
+                <th>{t("الجاهزية", "Readiness")}</th>
+                <th>{t("القرار المتوقع", "Expected decision")}</th>
+                <th>{t("خطة العمل", "Action plan")}</th>
+                <th>{t("زيارة سباهي", "CBAHI survey")}</th>
               </tr>
             </thead>
             <tbody>
@@ -95,23 +101,25 @@ export default function Dashboard() {
                       <Link href={`/facilities/${r.id}`} className="font-semibold text-ink hover:text-brand-500 hover:underline">{r.name}</Link>
                       <div className="text-xs text-muted">{r.clients?.name}{r.city ? ` - ${r.city}` : ""}</div>
                     </td>
-                    <td className="text-muted">{FACILITY_TYPE[r.facility_type]}</td>
+                    <td className="text-muted">{L.FACILITY_TYPE[r.facility_type]}</td>
                     <td className="w-52">
                       {r.latest ? (
                         <Link href={`/assessments/${r.latest.id}`} className="block">
-                          <div className="flex items-center justify-between text-[13px]"><Pct value={r.latest.overall_pct} />
-                            {r.latest.unanswered_items > 0 && <span className="text-muted">متبقي {r.latest.unanswered_items}</span>}</div>
+                          <div className="flex items-center justify-between text-[13px]"><span><Pct value={r.latest.overall_pct} />
+                            {r.latest.self && <span className="chip ms-2 bg-accent-100 text-[11px] text-accent">{t("ذاتي", "Self")}</span>}</span>
+                            {r.latest.unanswered_items > 0 && <span className="text-muted">{t("متبقي", "Left")} {r.latest.unanswered_items}</span>}</div>
                           <Bar value={r.latest.overall_pct} className="mt-1.5" />
                         </Link>
-                      ) : <span className="text-xs text-muted">بدون تقييم</span>}
+                      ) : <span className="text-xs text-muted">{t("بدون تقييم", "Not assessed")}</span>}
                     </td>
-                    <td><Verdict pass={!!r.latest?.would_pass} hasData={r.latest?.overall_pct != null} incomplete={(r.latest?.unanswered_items ?? 0) > 0} /></td>
+                    <td>{r.latest?.self ? <span className="text-xs text-muted">{t("ينتظر تقييم المكتب", "Awaiting office assessment")}</span>
+                      : <Verdict pass={!!r.latest?.would_pass} hasData={r.latest?.overall_pct != null} incomplete={(r.latest?.unanswered_items ?? 0) > 0} />}</td>
                     <td>
-                      <Link href={`/facilities/${r.id}/actions`} className="text-brand-700 hover:underline">{r.openActions} مفتوح</Link>
+                      <Link href={`/facilities/${r.id}/actions`} className="text-brand-700 hover:underline">{r.openActions} {t("مفتوح", "open")}</Link>
                     </td>
                     <td className="text-xs">
                       {r.target_survey_date ? <>{fmtDate(r.target_survey_date)}
-                        {d != null && d >= 0 && <div className={d < 30 ? "font-semibold text-bad" : "text-muted"}>بعد {d} يوم</div>}</> : "-"}
+                        {d != null && d >= 0 && <div className={d < 30 ? "font-semibold text-bad" : "text-muted"}>{t(`بعد ${d} يوم`, `in ${d} days`)}</div>}</> : "-"}
                     </td>
                   </tr>
                 );

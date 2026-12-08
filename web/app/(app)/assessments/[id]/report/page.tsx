@@ -6,11 +6,12 @@ import { errMsg, supabase } from "@/lib/supabase";
 import { useSession } from "@/components/session";
 import { BackLink, Bar, Brand, ErrorBox, Loading, Notice, Pct, Stat, StatRow, Verdict } from "@/components/ui";
 import { useAssessment } from "@/lib/use-assessment";
-import { ASSESSMENT_TYPE, FACILITY_TYPE, fmtDate } from "@/lib/labels";
+import { useLang } from "@/components/lang";
 
 export default function ReportPage() {
   const { id } = useParams<{ id: string }>();
   const { s } = useSession();
+  const { t, L, c: ct, fmtDate, asmTitle } = useLang();
   const A = useAssessment(id);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState("");
@@ -35,65 +36,65 @@ export default function ReportPage() {
     setBusy(true);
     const rows = missingActions.map((g) => ({
       org_id: head.org_id, facility_id: head.facility_id, assessment_id: head.id, response_id: g.r!.id ?? null,
-      substandard_id: g.sub.id, title: `استيفاء ${g.sub.code}`, description: g.r!.note,
+      substandard_id: g.sub.id, title: t(`استيفاء ${g.sub.code}`, `Meet ${g.sub.code}`), description: g.r!.note,
       priority: g.st.is_core ? "critical" : g.r!.score === 0 ? "high" : "medium", created_by: s.userId,
     }));
     const { error } = await supabase().from("action_items").insert(rows);
     setBusy(false);
     if (error) return A.setErr(errMsg(error));
-    setDone(`تمت إضافة ${rows.length} بند لخطة العمل`);
+    setDone(t(`تمت إضافة ${rows.length} بند لخطة العمل`, `${rows.length} items added to the action plan`));
     A.reload();
   }
 
   return (
     <div className="mx-auto max-w-5xl">
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2">
-        <BackLink href={`/assessments/${id}`} label="العودة للتقييم" />
+        <BackLink href={`/assessments/${id}`} label={t("العودة للتقييم", "Back to the assessment")} />
         <div className="flex gap-2">
           {s.role !== "viewer" && missingActions.length > 0 && (
-            <button className="btn btn-ghost" disabled={busy} onClick={createActions}>إنشاء خطة عمل لكل الفجوات ({missingActions.length})</button>
+            <button className="btn btn-ghost" disabled={busy} onClick={createActions}>{t("إنشاء خطة عمل لكل الفجوات", "Create action items for all gaps")} ({missingActions.length})</button>
           )}
-          <button className="btn btn-primary" onClick={() => window.print()}>طباعة / PDF</button>
+          <button className="btn btn-primary" onClick={() => window.print()}>{t("طباعة / PDF", "Print / PDF")}</button>
         </div>
       </div>
       <ErrorBox msg={A.err} />
-      {done && <div className="no-print"><Notice tone="ok">{done} - <Link className="underline" href={`/facilities/${head.facility_id}/actions`}>فتح خطة العمل</Link></Notice></div>}
+      {done && <div className="no-print"><Notice tone="ok">{done} - <Link className="underline" href={`/facilities/${head.facility_id}/actions`}>{t("فتح خطة العمل", "Open the action plan")}</Link></Notice></div>}
 
       <div className="card mb-6 overflow-hidden">
         <div className="flex items-center justify-between bg-brand-900 px-6 py-4"><Brand tone="light" />
-          <div className="text-left text-[11px] text-white/60">تقرير داخلي<br />تقدير للجاهزية وليس قرار اعتماد رسمي</div></div>
+          <div className="text-end text-[11px] text-white/60">{t("تقرير داخلي", "Internal report")}<br />{t("تقدير للجاهزية وليس قرار اعتماد رسمي", "A readiness estimate, not an official accreditation decision")}</div></div>
         <div className="p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <div className="eyebrow">تقرير الجاهزية والفجوات</div>
+            <div className="eyebrow">{t("تقرير الجاهزية والفجوات", "Readiness and gap report")}</div>
             <h1 className="mt-1 text-[22px] font-bold">{head.facilities?.name}</h1>
             <div className="mt-1 text-sm text-muted">
-              {head.facilities?.clients?.name} - {FACILITY_TYPE[head.facilities?.facility_type ?? ""]} - {head.facilities?.city}
+              {head.facilities?.clients?.name} - {L.FACILITY_TYPE[head.facilities?.facility_type ?? ""]} - {head.facilities?.city}
             </div>
             <div className="mt-1 text-sm text-muted">
-              {head.title} ({ASSESSMENT_TYPE[head.type]}) - {fmtDate(head.started_at ?? head.created_at)} - {prog.name_ar} ({prog.edition})
+              {asmTitle(head.title)} ({L.ASSESSMENT_TYPE[head.type]}) - {fmtDate(head.started_at ?? head.created_at)} - {ct(prog.name_ar, prog.name_en).text} ({prog.edition})
             </div>
           </div>
-          <div className="text-left">
+          <div className="text-end">
             <Pct value={R.overall} threshold={threshold} className="text-5xl" />
             <div className="mt-2"><Verdict pass={R.wouldPass} hasData={R.overall != null} incomplete={R.unanswered > 0} /></div>
           </div>
         </div>
         <Bar value={R.overall} threshold={threshold} className="mt-5 h-2" />
         <div className="mt-2 text-xs text-muted">
-          حد النجاح {threshold}٪{prog.core_must_be_full ? " + كل المعايير الأساسية مستوفاة بالكامل" : ""}
-          {prog.min_standard_pct != null ? ` + ما في معيار تحت ${prog.min_standard_pct}٪` : ""}.
-          الحساب = مجموع الدرجات ÷ الحد الأعلى للمعايير الفرعية المقيّمة والمنطبقة.
+          {t(`حد النجاح ${threshold}٪${prog.core_must_be_full ? " + كل المعايير الأساسية مستوفاة بالكامل" : ""}${prog.min_standard_pct != null ? ` + ما في معيار تحت ${prog.min_standard_pct}٪` : ""}. الحساب = مجموع الدرجات ÷ الحد الأعلى للمعايير الفرعية المقيّمة والمنطبقة.`,
+            `Pass mark ${threshold}%${prog.core_must_be_full ? " + all core standards fully met" : ""}${prog.min_standard_pct != null ? ` + no standard below ${prog.min_standard_pct}%` : ""}. Score = total points ÷ the maximum for the assessed, applicable sub-standards.`)}
         </div>
         {R.unanswered > 0 && R.overall != null && (
           <div className="mt-4 border-s-2 border-warn bg-warn-soft p-4 text-sm">
-            <span className="font-bold text-warn">التقييم غير مكتمل: </span>
-            {R.unanswered} معيار فرعي من {R.total} بدون تقييم. النسبة الحالية محسوبة على ما تم تقييمه فقط، والقرار النهائي يظهر بعد اكتمال التقييم.
+            <span className="font-bold text-warn">{t("التقييم غير مكتمل: ", "Assessment incomplete: ")}</span>
+            {t(`${R.unanswered} معيار فرعي من ${R.total} بدون تقييم. النسبة الحالية محسوبة على ما تم تقييمه فقط، والقرار النهائي يظهر بعد اكتمال التقييم.`,
+              `${R.unanswered} of ${R.total} sub-standards are unanswered. The current score covers only what was assessed, and the final decision shows once the assessment is complete.`)}
           </div>
         )}
         {R.reasons.length > 0 && R.overall != null && (
           <div className="mt-4 border-s-2 border-bad bg-bad-soft p-4 text-sm">
-            <div className="mb-1 font-bold text-bad">أسباب عدم الجاهزية</div>
+            <div className="mb-1 font-bold text-bad">{t("أسباب عدم الجاهزية", "Why it is not ready")}</div>
             <ul className="list-inside list-disc space-y-0.5">{R.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
           </div>
         )}
@@ -101,20 +102,20 @@ export default function ReportPage() {
       </div>
 
       <StatRow>
-        <Stat label="غير مستوفى (0)" value={zero.length} tone="text-bad" />
-        <Stat label="مستوفى جزئياً (1)" value={partial.length} tone="text-warn" />
-        <Stat label="معايير أساسية ناقصة" value={R.coreGaps.length} tone={R.coreGaps.length ? "text-bad" : "text-ok"} />
-        <Stat label="بدون تقييم" value={R.unanswered} hint={`من ${R.total} معيار فرعي`} />
+        <Stat label={t("غير مستوفى (0)", "Not met (0)")} value={zero.length} tone="text-bad" />
+        <Stat label={t("مستوفى جزئياً (1)", "Partially met (1)")} value={partial.length} tone="text-warn" />
+        <Stat label={t("معايير أساسية ناقصة", "Core standards incomplete")} value={R.coreGaps.length} tone={R.coreGaps.length ? "text-bad" : "text-ok"} />
+        <Stat label={t("بدون تقييم", "Unanswered")} value={R.unanswered} hint={t(`من ${R.total} معيار فرعي`, `of ${R.total} sub-standards`)} />
       </StatRow>
 
       <div className="card mb-6 p-6">
-        <h2 className="mb-4 text-[15px] font-bold">الجاهزية حسب الفصل</h2>
+        <h2 className="mb-4 text-[15px] font-bold">{t("الجاهزية حسب الفصل", "Readiness by chapter")}</h2>
         <div className="space-y-3">
           {R.byChapter.map((c) => (
             <div key={c.chapter.id} className="grid grid-cols-[minmax(0,14rem)_1fr_4rem] items-center gap-3 text-sm">
-              <div><span className="code text-xs text-muted">{c.chapter.code}</span> {c.chapter.title_ar}</div>
-              {c.applicable ? <Bar value={c.pct} threshold={threshold} /> : <div className="text-xs text-muted">لا ينطبق</div>}
-              <div className="text-left">{c.applicable && <Pct value={c.pct} threshold={threshold} />}</div>
+              <div><span className="code text-xs text-muted">{c.chapter.code}</span> {ct(c.chapter.title_ar, c.chapter.title_en).text}</div>
+              {c.applicable ? <Bar value={c.pct} threshold={threshold} /> : <div className="text-xs text-muted">{t("لا ينطبق", "Not applicable")}</div>}
+              <div className="text-end">{c.applicable && <Pct value={c.pct} threshold={threshold} />}</div>
             </div>
           ))}
         </div>
@@ -122,18 +123,18 @@ export default function ReportPage() {
 
       {(R.coreGaps.length > 0 || R.belowMin.length > 0) && (
         <div className="card mb-6 p-6">
-          <h2 className="mb-3 font-bold text-bad">معايير تمنع الاعتماد</h2>
+          <h2 className="mb-3 font-bold text-bad">{t("معايير تمنع الاعتماد", "Standards blocking accreditation")}</h2>
           <div className="space-y-2 text-sm">
             {R.coreGaps.map((x) => (
               <div key={"c" + x.standard.id} className="flex items-start gap-3">
-                <span className="chip bg-bad-soft text-bad">أساسي</span><span className="code font-semibold">{x.standard.code}</span>
-                <span className="en flex-1 text-muted">{x.standard.statement_en}</span><Pct value={x.pct} threshold={100} />
+                <span className="chip bg-bad-soft text-bad">{t("أساسي", "Core")}</span><span className="code font-semibold">{x.standard.code}</span>
+                <span className={`${ct(x.standard.statement_ar, x.standard.statement_en).cls} flex-1 text-muted`}>{ct(x.standard.statement_ar, x.standard.statement_en).text}</span><Pct value={x.pct} threshold={100} />
               </div>
             ))}
             {R.belowMin.filter((x) => !R.coreGaps.includes(x)).map((x) => (
               <div key={"m" + x.standard.id} className="flex items-start gap-3">
-                <span className="chip bg-bad-soft text-bad">تحت {prog.min_standard_pct}٪</span><span className="code font-semibold">{x.standard.code}</span>
-                <span className="en flex-1 text-muted">{x.standard.statement_en}</span><Pct value={x.pct} threshold={threshold} />
+                <span className="chip bg-bad-soft text-bad">{t(`تحت ${prog.min_standard_pct}٪`, `Below ${prog.min_standard_pct}%`)}</span><span className="code font-semibold">{x.standard.code}</span>
+                <span className={`${ct(x.standard.statement_ar, x.standard.statement_en).cls} flex-1 text-muted`}>{ct(x.standard.statement_ar, x.standard.statement_en).text}</span><Pct value={x.pct} threshold={threshold} />
               </div>
             ))}
           </div>
@@ -141,17 +142,17 @@ export default function ReportPage() {
       )}
 
       <div className="card p-6">
-        <h2 className="mb-4 text-[15px] font-bold">قائمة الفجوات ({gaps.length})</h2>
-        {gaps.length === 0 ? <div className="text-sm text-muted">لا توجد فجوات في المعايير المقيّمة.</div> : (
+        <h2 className="mb-4 text-[15px] font-bold">{t("قائمة الفجوات", "Gap list")} ({gaps.length})</h2>
+        {gaps.length === 0 ? <div className="text-sm text-muted">{t("لا توجد فجوات في المعايير المقيّمة.", "No gaps in the assessed standards.")}</div> : (
           <table className="tbl">
             <thead><tr>
-              <th>الرمز</th><th>المعيار الفرعي</th><th>الدرجة</th><th>الملاحظة</th>
+              <th>{t("الرمز", "Code")}</th><th>{t("المعيار الفرعي", "Sub-standard")}</th><th>{t("الدرجة", "Score")}</th><th>{t("الملاحظة", "Note")}</th>
             </tr></thead>
             <tbody>
               {gaps.map(({ sub, r, st }) => (
                 <tr key={sub.id} className="align-top">
-                  <td className="code whitespace-nowrap font-semibold">{sub.code}{st.is_core && <span className="chip mr-1 bg-bad-soft text-bad">C</span>}</td>
-                  <td className="en">{sub.text_en}</td>
+                  <td className="code whitespace-nowrap font-semibold">{sub.code}{st.is_core && <span className="chip ms-1 bg-bad-soft text-bad">C</span>}</td>
+                  <td className={ct(sub.text_ar, sub.text_en).cls}>{ct(sub.text_ar, sub.text_en).text}</td>
                   <td>{r!.score === 0 ? <span className="chip bg-bad-soft text-bad">0</span> : <span className="chip bg-warn-soft text-warn">1</span>}</td>
                   <td className="text-xs text-muted">{r!.note ?? "-"}</td>
                 </tr>
@@ -160,7 +161,7 @@ export default function ReportPage() {
           </table>
         )}
       </div>
-      <p className="mt-6 text-center text-xs text-muted">حلول الأسنان Dental Solutions للاستشارات وتطوير الأعمال - تقرير داخلي، تقدير للجاهزية وليس قرار اعتماد رسمي</p>
+      <p className="mt-6 text-center text-xs text-muted">{t("حلول الأسنان Dental Solutions للاستشارات وتطوير الأعمال - تقرير داخلي، تقدير للجاهزية وليس قرار اعتماد رسمي", "Dental Solutions for Consulting and Business Development - internal report, a readiness estimate and not an official accreditation decision")}</p>
     </div>
   );
 }

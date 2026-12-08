@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { barColor, pctColor } from "@/lib/scoring";
+import { useLang } from "@/components/lang";
 
 /** شعار المكتب: حرفان داخل إطار + الاسم بالعربي والإنجليزي */
 export function Brand({ tone = "dark", size = "md" }: { tone?: "dark" | "light"; size?: "md" | "lg" }) {
@@ -23,7 +24,7 @@ export function Brand({ tone = "dark", size = "md" }: { tone?: "dark" | "light";
 }
 
 function Chevron() {
-  return <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>;
+  return <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" className="ltr:rotate-180"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>;
 }
 
 export function BackLink({ href, label }: { href: string; label: string }) {
@@ -63,8 +64,9 @@ export function SectionTitle({ children, aside }: { children: React.ReactNode; a
   );
 }
 
-export function Loading({ text = "جاري التحميل..." }: { text?: string }) {
-  return <div className="py-16 text-center text-sm text-muted">{text}</div>;
+export function Loading({ text }: { text?: string }) {
+  const { t } = useLang();
+  return <div className="py-16 text-center text-sm text-muted">{text ?? t("جاري التحميل...", "Loading...")}</div>;
 }
 
 export function ErrorBox({ msg }: { msg: string }) {
@@ -104,10 +106,11 @@ export function Stat({ label, value, hint, tone }: { label: string; value: React
 
 /** شريط النسبة مع علامة حد الاجتياز */
 export function Bar({ value, threshold = 75, className = "" }: { value: number | null; threshold?: number; className?: string }) {
+  const { t } = useLang();
   return (
     <div className={`relative h-1.5 w-full bg-line ${className}`}>
-      <div className={`absolute inset-y-0 right-0 ${barColor(value, threshold)}`} style={{ width: `${Math.min(100, Math.max(0, value ?? 0))}%` }} />
-      {threshold > 0 && <div className="absolute -inset-y-1 w-px bg-ink/50" style={{ right: `${threshold}%` }} title={`حد الاجتياز ${threshold}٪`} />}
+      <div className={`absolute inset-y-0 start-0 ${barColor(value, threshold)}`} style={{ width: `${Math.min(100, Math.max(0, value ?? 0))}%` }} />
+      {threshold > 0 && <div className="absolute -inset-y-1 w-px bg-ink/50" style={{ insetInlineStart: `${threshold}%` }} title={t(`حد الاجتياز ${threshold}٪`, `Pass mark ${threshold}%`)} />}
     </div>
   );
 }
@@ -126,9 +129,10 @@ export function Tag({ tone = "muted", children }: { tone?: "ok" | "warn" | "bad"
 
 /** القرار المتوقع. لا يُعرض «جاهزة» قبل اكتمال التقييم، لأن النسبة محسوبة على المقيَّم فقط */
 export function Verdict({ pass, hasData, incomplete = false }: { pass: boolean; hasData: boolean; incomplete?: boolean }) {
-  const [tone, label] = !hasData ? ["muted", "بدون تقييم"] as const
-    : incomplete ? ["warn", "التقييم غير مكتمل"] as const
-    : pass ? ["ok", "جاهزة للاعتماد"] as const : ["bad", "غير جاهزة"] as const;
+  const { t } = useLang();
+  const [tone, label] = !hasData ? ["muted", t("بدون تقييم", "Not assessed")] as const
+    : incomplete ? ["warn", t("التقييم غير مكتمل", "Assessment incomplete")] as const
+    : pass ? ["ok", t("جاهزة للاعتماد", "Ready for accreditation")] as const : ["bad", t("غير جاهزة", "Not ready")] as const;
   return (
     <Tag tone={tone}>
       <span className={`inline-block h-1.5 w-1.5 ${tone === "ok" ? "bg-ok" : tone === "bad" ? "bg-bad" : tone === "warn" ? "bg-warn" : "bg-muted"}`} />{label}
@@ -137,13 +141,14 @@ export function Verdict({ pass, hasData, incomplete = false }: { pass: boolean; 
 }
 
 export function Modal({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode }) {
+  const { t } = useLang();
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-brand-900/40 p-4" onClick={onClose}>
       <div className="card max-h-[90vh] w-full max-w-lg overflow-auto shadow-[0_20px_50px_-20px_rgba(12,26,46,.45)]" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between border-b border-line px-6 py-4">
           <h2 className="text-base font-bold">{title}</h2>
-          <button onClick={onClose} className="text-muted hover:text-ink" aria-label="إغلاق">
+          <button onClick={onClose} className="text-muted hover:text-ink" aria-label={t("إغلاق", "Close")}>
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" strokeWidth="1.6" /></svg>
           </button>
         </div>

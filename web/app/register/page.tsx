@@ -4,11 +4,13 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { errMsg, supabase } from "@/lib/supabase";
 import { Brand } from "@/components/ui";
-import { FACILITY_TYPE, SERVICE, SERVICES_FOR } from "@/lib/labels";
+import { SERVICES_FOR } from "@/lib/labels";
+import { LangToggle, useLang } from "@/components/lang";
 
 /** تسجيل منشأة العميل بعد إنشاء الحساب */
 export default function Register() {
   const router = useRouter();
+  const { t, L, en } = useLang();
   const [ready, setReady] = useState(false);
   const [email, setEmail] = useState("");
   const [v, setV] = useState({
@@ -43,42 +45,45 @@ export default function Register() {
     router.replace("/portal");
   }
 
-  if (!ready) return <div className="grid min-h-screen place-items-center text-muted">جاري التحميل...</div>;
+  if (!ready) return <div className="grid min-h-screen place-items-center text-muted">{t("جاري التحميل...", "Loading...")}</div>;
 
   return (
     <div className="min-h-screen bg-canvas">
       <header className="border-b border-line bg-paper">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-5">
           <Link href="/"><Brand /></Link>
-          <button className="text-[13px] font-semibold text-muted hover:text-ink" onClick={() => supabase().auth.signOut().then(() => router.replace("/"))}>خروج</button>
+          <div className="flex items-center gap-4">
+            <LangToggle />
+            <button className="text-[13px] font-semibold text-muted hover:text-ink" onClick={() => supabase().auth.signOut().then(() => router.replace("/"))}>{t("خروج", "Sign out")}</button>
+          </div>
         </div>
       </header>
       <main className="mx-auto max-w-3xl px-5 py-10">
-        <div className="eyebrow">الخطوة الأخيرة</div>
-        <h1 className="mt-1 text-2xl font-bold">بيانات منشأتك</h1>
-        <p className="mt-2 text-[14px] text-muted">من هالبيانات نحدد معايير الاعتماد اللي تنطبق على منشأتك.</p>
+        <div className="eyebrow">{t("الخطوة الأخيرة", "Last step")}</div>
+        <h1 className="mt-1 text-2xl font-bold">{t("بيانات منشأتك", "Your facility details")}</h1>
+        <p className="mt-2 text-[14px] text-muted">{t("من هالبيانات نحدد معايير الاعتماد اللي تنطبق على منشأتك.", "We use these details to pick the accreditation standards that apply to your facility.")}</p>
 
         <form onSubmit={submit} className="card mt-8 space-y-6 p-6 sm:p-8">
           <div className="grid gap-4 sm:grid-cols-2">
-            <div><label className="label">اسمك</label>
+            <div><label className="label">{t("اسمك", "Your name")}</label>
               <input className="input" required value={v.contact} onChange={(e) => setV({ ...v, contact: e.target.value })} /></div>
-            <div><label className="label">رقم الجوال</label>
+            <div><label className="label">{t("رقم الجوال", "Mobile number")}</label>
               <input className="input en" required inputMode="tel" placeholder="05xxxxxxxx" value={v.phone} onChange={(e) => setV({ ...v, phone: e.target.value })} /></div>
-            <div><label className="label">اسم المنشأة</label>
+            <div><label className="label">{t("اسم المنشأة", "Facility name")}</label>
               <input className="input" required value={v.facility} onChange={(e) => setV({ ...v, facility: e.target.value })} /></div>
-            <div><label className="label">المدينة</label>
+            <div><label className="label">{t("المدينة", "City")}</label>
               <input className="input" value={v.city} onChange={(e) => setV({ ...v, city: e.target.value })} /></div>
-            <div className="sm:col-span-2"><label className="label">الجهة المالكة (اختياري، لو تختلف عن اسم المنشأة)</label>
+            <div className="sm:col-span-2"><label className="label">{t("الجهة المالكة (اختياري، لو تختلف عن اسم المنشأة)", "Owning entity (optional, if different from the facility name)")}</label>
               <input className="input" value={v.owner} onChange={(e) => setV({ ...v, owner: e.target.value })} /></div>
           </div>
 
           <div>
-            <div className="label">نوع المنشأة</div>
+            <div className="label">{t("نوع المنشأة", "Facility type")}</div>
             <div className="grid gap-2 sm:grid-cols-2">
-              {Object.entries(FACILITY_TYPE).map(([k, l]) => (
+              {Object.entries(L.FACILITY_TYPE).map(([k, l]) => (
                 <button type="button" key={k}
                   onClick={() => setV({ ...v, type: k, services: k === "dental_center" ? ["dental"] : ["dental", "dermatology"] })}
-                  className={`rounded-sm border p-3 text-right text-sm ${v.type === k ? "border-brand-700 bg-brand-50 font-semibold text-brand-700 shadow-[inset_0_0_0_1px_var(--color-brand-700)]" : "border-line-strong bg-paper"}`}>
+                  className={`rounded-sm border p-3 text-start text-sm ${v.type === k ? "border-brand-700 bg-brand-50 font-semibold text-brand-700 shadow-[inset_0_0_0_1px_var(--color-brand-700)]" : "border-line-strong bg-paper"}`}>
                   {l}
                 </button>
               ))}
@@ -86,22 +91,24 @@ export default function Register() {
           </div>
 
           <div>
-            <div className="label">الخدمات المقدمة</div>
+            <div className="label">{t("الخدمات المقدمة", "Services provided")}</div>
             <div className="flex flex-wrap gap-2">
               {SERVICES_FOR[v.type].map((svc) => (
                 <label key={svc} className={`chip cursor-pointer border px-3 py-1.5 text-[13px] ${v.services.includes(svc) ? "border-brand-700 bg-brand-700 text-white" : "border-line-strong bg-paper text-muted"}`}>
                   <input type="checkbox" className="hidden" checked={v.services.includes(svc)} onChange={() => toggle(svc)} />
-                  {SERVICE[svc]}
+                  {L.SERVICE[svc]}
                 </label>
               ))}
             </div>
           </div>
 
           {err && <div className="border-s-2 border-bad bg-bad-soft px-3 py-2 text-sm text-bad">{err}</div>}
-          <button className="btn btn-primary h-10 w-full" disabled={busy}>{busy ? "..." : "تسجيل المنشأة"}</button>
+          <button className="btn btn-primary h-10 w-full" disabled={busy}>{busy ? "..." : t("تسجيل المنشأة", "Register facility")}</button>
         </form>
         <p className="mt-6 text-[12px] text-muted">
-          الحساب: <span className="en">{email}</span>. إذا كنت من فريق المكتب، اطلب من المدير يضيف بريدك من صفحة «فريق المكتب».
+          {en
+            ? <>Account: <span className="en">{email}</span>. If you are part of the office team, ask a manager to add your email from the “Office team” page.</>
+            : <>الحساب: <span className="en">{email}</span>. إذا كنت من فريق المكتب، اطلب من المدير يضيف بريدك من صفحة «فريق المكتب».</>}
         </p>
       </main>
     </div>

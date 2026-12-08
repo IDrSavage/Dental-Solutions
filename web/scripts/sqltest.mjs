@@ -29,6 +29,7 @@ await db.exec(`
 await db.exec(read("supabase/migrations/0001_init.sql").replace(/create extension if not exists pgcrypto;/, ""));
 await db.exec(read("supabase/migrations/0002_app.sql"));
 await db.exec(read("supabase/migrations/0003_clients.sql"));
+await db.exec(read("supabase/migrations/0004_viewer_readonly.sql"));
 const seedPath = "data-private/seed_standards.sql";
 if (existsSync(path.join(root, seedPath))) await db.exec(read(seedPath));
 await db.exec(read("supabase/demo.sql"));
@@ -47,11 +48,12 @@ const CONS = "22222222-2222-2222-2222-222222222222";
 const OTHER = "33333333-3333-3333-3333-333333333333";
 const CLIENT = "44444444-4444-4444-4444-444444444444";
 const CLIENT2 = "55555555-5555-5555-5555-555555555555";
+const VIEWER = "66666666-6666-6666-6666-666666666666";
 await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values
   ('${OWNER}', 'owner@test.sa', '{"full_name":"مدير تجريبي"}'),
   ('${CONS}', 'cons@test.sa', '{}'), ('${OTHER}', 'other@test.sa', '{}'),
-  ('${CLIENT}', 'clinic@test.sa', '{}'), ('${CLIENT2}', 'clinic2@test.sa', '{}')`);
-ok((await cnt("select count(*) n from profiles")) === 5, "profiles auto-created by trigger");
+  ('${CLIENT}', 'clinic@test.sa', '{}'), ('${CLIENT2}', 'clinic2@test.sa', '{}'), ('${VIEWER}', 'viewer@test.sa', '{}')`);
+ok((await cnt("select count(*) n from profiles")) === 6, "profiles auto-created by trigger");
 
 const msg = (await one("select seed_demo('owner@test.sa') m")).m;
 ok(msg.startsWith("تم"), "seed_demo: " + msg);
@@ -168,6 +170,39 @@ await as(CLIENT, async () => {
 });
 await as(CONS, async () => {
   ok((await cnt("select count(*) n from facilities")) === 1, "consultant still sees only assigned facility");
+});
+
+// ---------------- المشاهد: قراءة فقط في قاعدة البيانات ----------------
+let vFac;
+await as(OWNER, async () => {
+  const org = (await one("select org_id from org_members where user_id = $1", [OWNER])).org_id;
+  await db.query("select add_org_member($1, 'viewer@test.sa', 'viewer')", [org]);
+  vFac = (await one("select facility_id id from facility_members where user_id = $1", [CONS])).id;
+  await db.query("insert into facility_members (facility_id, user_id) values ($1, $2)", [vFac, VIEWER]);
+});
+const changed = async (sql, params) => { try { return (await db.query(sql, params)).affectedRows ?? 0; } catch { return 0; } };
+await as(VIEWER, async () => {
+  ok((await cnt("select count(*) n from facilities")) === 1, "viewer sees the assigned facility");
+  ok((await cnt("select count(*) n from assessment_responses")) > 0, "viewer reads its answers");
+  ok((await cnt("select count(*) n from action_items")) > 0, "viewer reads its action plan");
+  ok((await changed("update assessment_responses set score = 0")) === 0, "viewer cannot change answers");
+  ok((await changed("delete from assessment_responses")) === 0, "viewer cannot delete answers");
+  ok((await changed("update action_items set status = 'done'")) === 0, "viewer cannot change the action plan");
+  ok((await changed("update assessments set status = 'completed'")) === 0, "viewer cannot change assessments");
+  ok(await throws("insert into action_items (org_id, facility_id, title) select org_id, id, 'x' from facilities limit 1"), "viewer cannot add action items");
+  ok(await throws("insert into facility_policies (org_id, facility_id, title) select org_id, id, 'x' from facilities limit 1"), "viewer cannot add policies");
+  ok(await throws("select create_assessment($1, 'follow_up', 'x')", [vFac]), "viewer cannot start an assessment");
+  ok((await changed("update service_requests set status = 'closed'")) === 0, "viewer cannot change requests");
+  ok((await cnt("select count(*) n from service_requests")) === 4, "viewer still reads requests");
+});
+await as(CONS, async () => {
+  ok((await changed("update action_items set status = 'in_progress' where id = (select id from action_items limit 1)")) === 1, "consultant still edits the action plan");
+  const a = (await one("select create_assessment($1, 'follow_up', 'متابعة 2') id", [vFac])).id;
+  ok(!!a, "consultant still starts assessments");
+  ok((await changed("update service_requests set status = 'scheduled' where kind = 'visit'")) === 1, "consultant still updates requests");
+});
+await as(CLIENT, async () => {
+  ok((await changed("update assessment_responses set note = 'x' where needs_consultant")) === 1, "client still edits own self-assessment after 0004");
 });
 
 await db.exec("set role anon");

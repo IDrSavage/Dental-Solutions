@@ -5,7 +5,7 @@ import { errMsg, supabase } from "@/lib/supabase";
 import { useSession } from "@/components/session";
 import { Bar, Empty, ErrorBox, Loading, PageHeader } from "@/components/ui";
 import { FacilityNav } from "@/components/facility-nav";
-import { DOC_SOURCE, DOC_STATUS } from "@/lib/labels";
+import { useLang } from "@/components/lang";
 
 type Doc = { id: string; name_en: string; name_ar: string | null; source: string | null; related_refs: string | null; sort_order: number };
 type State = { required_document_id: string; status: string; location: string | null };
@@ -14,6 +14,7 @@ const TONE: Record<string, string> = { exists: "bg-ok text-white border-ok", nee
 export default function DocumentsPage() {
   const { id } = useParams<{ id: string }>();
   const { s } = useSession();
+  const { t, L, c: ct, en } = useLang();
   const [fac, setFac] = useState<{ name: string; org_id: string; facility_type: string } | null>(null);
   const [docs, setDocs] = useState<Doc[] | null>(null);
   const [state, setState] = useState<Map<string, State>>(new Map());
@@ -23,7 +24,7 @@ export default function DocumentsPage() {
   const load = useCallback(async () => {
     const sb = supabase();
     const f = await sb.from("facilities").select("name, org_id, facility_type").eq("id", id).maybeSingle();
-    if (f.error || !f.data) return setErr(errMsg(f.error) || "المنشأة غير موجودة");
+    if (f.error || !f.data) return setErr(errMsg(f.error) || t("المنشأة غير موجودة", "Facility not found"));
     setFac(f.data);
     const p = await sb.from("standard_programs").select("id").eq("facility_type", f.data.facility_type)
       .order("effective_date", { ascending: false }).limit(1).maybeSingle();
@@ -34,6 +35,7 @@ export default function DocumentsPage() {
     if (d.error || st.error) return setErr(errMsg(d.error || st.error));
     setDocs(d.data as Doc[]);
     setState(new Map((st.data ?? []).map((x) => [x.required_document_id, x as State])));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
   useEffect(() => { load(); }, [load]);
 
@@ -55,24 +57,24 @@ export default function DocumentsPage() {
 
   return (
     <>
-      <PageHeader tabs={<FacilityNav id={id} />} title={fac.name} sub="الوثائق المطلوبة من دليل عملية الاعتماد" back={{ href: "/", label: "لوحة المتابعة" }}
-        actions={<button className="btn btn-ghost" onClick={() => window.print()}>طباعة</button>} />
+      <PageHeader tabs={<FacilityNav id={id} />} title={fac.name} sub={t("الوثائق المطلوبة من دليل عملية الاعتماد", "Documents required by the accreditation process guide")} back={{ href: "/dashboard", label: t("لوحة المتابعة", "Dashboard") }}
+        actions={<button className="btn btn-ghost" onClick={() => window.print()}>{t("طباعة", "Print")}</button>} />
       <ErrorBox msg={err} />
       {docs.length === 0 ? (
-        <Empty title="قائمة الوثائق لهذا النوع غير محمّلة بعد">
-          قائمة وثائق المجمعات تضاف بعد توفر دليل عملية الاعتماد للمراكز والمجمعات الطبية.
+        <Empty title={t("قائمة الوثائق لهذا النوع غير محمّلة بعد", "The document list for this facility type is not loaded yet")}>
+          {t("قائمة وثائق المجمعات تضاف بعد توفر دليل عملية الاعتماد للمراكز والمجمعات الطبية.", "The list for medical complexes will be added once the accreditation process guide for ambulatory care centers is available.")}
         </Empty>
       ) : (
         <>
           <div className="card mb-6 p-5">
-            <div className="flex items-center justify-between text-sm"><span className="font-semibold">الوثائق الجاهزة</span><span dir="ltr" className="num font-semibold">{ready} / {docs.length}</span></div>
+            <div className="flex items-center justify-between text-sm"><span className="font-semibold">{t("الوثائق الجاهزة", "Documents ready")}</span><span dir="ltr" className="num font-semibold">{ready} / {docs.length}</span></div>
             <Bar value={Math.round((100 * ready) / docs.length)} threshold={0} className="mt-3 h-2" />
           </div>
           {groups.map(({ g, list }) => (
             <div key={g} className="mb-6">
-              <h2 className="mb-1 text-[15px] font-bold">{DOC_SOURCE[g]} <span className="text-sm font-normal text-muted">({list.length})</span></h2>
-              {g === "offsite" && <p className="mb-2 text-xs text-muted">ترسلها المنشأة عبر بوابة سباهي قبل موعد الزيارة الميدانية.</p>}
-              {g !== "offsite" && <p className="mb-2 text-xs text-muted">تجهّز في ملفين لجلسة مراجعة الوثائق أثناء الزيارة.</p>}
+              <h2 className="mb-1 text-[15px] font-bold">{L.DOC_SOURCE[g]} <span className="text-sm font-normal text-muted">({list.length})</span></h2>
+              {g === "offsite" && <p className="mb-2 text-xs text-muted">{t("ترسلها المنشأة عبر بوابة سباهي قبل موعد الزيارة الميدانية.", "The facility sends these through the CBAHI portal before the on-site visit.")}</p>}
+              {g !== "offsite" && <p className="mb-2 text-xs text-muted">{t("تجهّز في ملفين لجلسة مراجعة الوثائق أثناء الزيارة.", "Prepared in two binders for the document review session during the visit.")}</p>}
               <div className="card divide-y divide-line">
                 {list.map((d, i) => {
                   const st = state.get(d.id);
@@ -80,13 +82,13 @@ export default function DocumentsPage() {
                     <div key={d.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
                       <div className="num w-6 text-xs text-muted">{i + 1}</div>
                       <div className="min-w-56 flex-1">
-                        <div className="text-sm font-semibold">{d.name_ar}</div>
-                        <div className="en text-xs text-muted">{d.name_en}{d.related_refs && <span className="code ml-2 font-semibold text-brand-700"> {d.related_refs}</span>}</div>
+                        <div className="text-sm font-semibold">{ct(d.name_ar, d.name_en).text}</div>
+                        <div className="en text-xs text-muted">{!en && d.name_ar ? d.name_en : ""}{d.related_refs && <span className="code ms-2 font-semibold text-brand-700"> {d.related_refs}</span>}</div>
                       </div>
-                      <input className="input w-56 text-xs" placeholder="مكان الوثيقة" disabled={!canEdit} defaultValue={st?.location ?? ""}
+                      <input className="input w-56 text-xs" placeholder={t("مكان الوثيقة", "Document location")} disabled={!canEdit} defaultValue={st?.location ?? ""}
                         onBlur={(e) => e.target.value !== (st?.location ?? "") && update(d, { location: e.target.value.trim() || null })} />
                       <div className="flex gap-1">
-                        {Object.entries(DOC_STATUS).map(([k, l]) => (
+                        {Object.entries(L.DOC_STATUS).map(([k, l]) => (
                           <button key={k} disabled={!canEdit} onClick={() => update(d, { status: k })}
                             className={`rounded-sm border px-2.5 py-1 text-xs font-semibold ${(st?.status ?? "") === k ? TONE[k] : "border-line-strong bg-paper text-muted hover:text-ink"}`}>{l}</button>
                         ))}

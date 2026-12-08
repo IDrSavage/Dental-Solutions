@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useLang } from "@/components/lang";
 import { supabase } from "@/lib/supabase";
 
 export type Session = {
@@ -18,6 +19,7 @@ export function useSession() {
 
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const { t } = useLang();
   const [s, setS] = useState<Session | null>(null);
   const [err, setErr] = useState("");
 
@@ -45,6 +47,6 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }, [load, router]);
 
   if (err) return <div className="p-10 text-bad">{err}</div>;
-  if (!s) return <div className="grid min-h-screen place-items-center text-muted">جاري التحميل...</div>;
+  if (!s) return <div className="grid min-h-screen place-items-center text-muted">{t("جاري التحميل...", "Loading...")}</div>;
   return <Ctx.Provider value={{ s, reload: load }}>{children}</Ctx.Provider>;
 }

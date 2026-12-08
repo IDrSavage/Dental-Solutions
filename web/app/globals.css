@@ -3,7 +3,7 @@
 /* هوية حلول الأسنان: كحلي + نحاسي على ورق دافئ. مستقلة تماماً عن ألوان فجنورا (التركوازي) */
 @theme inline {
   --font-sans: var(--font-arabic), var(--font-latin), system-ui, sans-serif;
-  --font-display: var(--font-kufi), var(--font-arabic), sans-serif;
+  --font-display: var(--font-kufi), var(--font-arabic), var(--font-latin), sans-serif;
   --font-mono: var(--font-mono-latin), ui-monospace, monospace;
 
   /* كحلي (اللون الرئيسي) */
@@ -40,12 +40,21 @@
   html, body { background: var(--color-canvas); color: var(--color-ink); }
   body { font-family: var(--font-sans); font-size: 14.5px; line-height: 1.6; }
   h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: 0; }
+  /* الإنجليزي: عناوين أضيق وأسطر أقرب من العربي */
+  html[lang="en"] body { line-height: 1.55; }
+  html[lang="en"] h1, html[lang="en"] h2, html[lang="en"] h3, html[lang="en"] .display { letter-spacing: -.012em; }
 }
 
 /* طبقة components: أي utility من Tailwind تغلبها (مثل w-56 على .input) */
 @layer components {
-  /* نص المعايير إنجليزي: يُعرض من اليسار لليمين داخل الواجهة العربية */
+  /* نص إنجليزي داخل الواجهة العربية: يُعرض من اليسار لليمين */
   .en { direction: ltr; text-align: left; unicode-bidi: isolate; font-family: var(--font-latin), system-ui, sans-serif; }
+  /* نص عربي داخل الواجهة الإنجليزية: يُعرض من اليمين لليسار */
+  .ar { direction: rtl; text-align: right; unicode-bidi: isolate; }
+  html[dir="rtl"] .ar { text-align: start; }
+  /* عناوين كبيرة: ارتفاع السطر يختلف بين العربي والإنجليزي */
+  .hl { line-height: 1.6; }
+  html[lang="en"] .hl { line-height: 1.25; }
   /* رموز المعايير (IPC.11 ...) */
   .code { direction: ltr; unicode-bidi: isolate; font-family: var(--font-mono); font-size: .92em; letter-spacing: -.01em; }
   /* أرقام */
@@ -70,7 +79,7 @@
 
   /* جداول */
   .tbl { width: 100%; font-size: 13.5px; border-collapse: collapse; }
-  .tbl thead th { text-align: right; font-size: 11.5px; font-weight: 600; color: var(--color-muted); background: var(--color-canvas);
+  .tbl thead th { text-align: start; font-size: 11.5px; font-weight: 600; color: var(--color-muted); background: var(--color-canvas);
     padding: .6rem .9rem; border-bottom: 1px solid var(--color-line); white-space: nowrap; }
   .tbl tbody td { padding: .75rem .9rem; border-bottom: 1px solid var(--color-line); vertical-align: middle; }
   .tbl tbody tr:last-child td { border-bottom: 0; }

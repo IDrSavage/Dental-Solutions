@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
 import { errMsg, supabase } from "@/lib/supabase";
-import { FACILITY_TYPE, SERVICE, SERVICES_FOR } from "@/lib/labels";
+import { SERVICES_FOR } from "@/lib/labels";
+import { useLang } from "@/components/lang";
 import { ErrorBox } from "@/components/ui";
 
 export type FacilityValues = {
@@ -19,6 +20,7 @@ export function FacilityForm({ initial, orgId, clientId, facilityId, onSaved, lo
   initial: FacilityValues; orgId: string; clientId?: string; facilityId?: string;
   onSaved: (id: string) => void; lockType?: boolean;
 }) {
+  const { t, L } = useLang();
   const [v, setV] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -58,46 +60,46 @@ export function FacilityForm({ initial, orgId, clientId, facilityId, onSaved, lo
   return (
     <form onSubmit={save} className="space-y-4">
       <ErrorBox msg={err} />
-      <div><label className="label">اسم المنشأة</label>
+      <div><label className="label">{t("اسم المنشأة", "Facility name")}</label>
         <input className="input" required value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></div>
       <div>
-        <label className="label">نوع المنشأة (يحدد كتاب المعايير)</label>
+        <label className="label">{t("نوع المنشأة (يحدد كتاب المعايير)", "Facility type (decides which standards book applies)")}</label>
         <div className="grid grid-cols-2 gap-2">
-          {Object.entries(FACILITY_TYPE).map(([k, l]) => (
+          {Object.entries(L.FACILITY_TYPE).map(([k, l]) => (
             <button type="button" key={k} disabled={lockType}
               onClick={() => setV({ ...v, facility_type: k, services: k === "dental_center" ? ["dental"] : ["dental", "dermatology"] })}
-              className={`rounded-sm border p-3 text-right text-sm ${v.facility_type === k ? "border-brand-700 bg-brand-50 font-semibold text-brand-700 shadow-[inset_0_0_0_1px_var(--color-brand-700)]" : "border-line-strong bg-paper"}`}>
+              className={`rounded-sm border p-3 text-start text-sm ${v.facility_type === k ? "border-brand-700 bg-brand-50 font-semibold text-brand-700 shadow-[inset_0_0_0_1px_var(--color-brand-700)]" : "border-line-strong bg-paper"}`}>
               {l}
               <div className="mt-1 text-xs font-normal text-muted">
-                {k === "dental_center" ? "معايير مراكز الأسنان 2022" : "مجمع أسنان وجلدية: معايير المجمعات 2020"}
+                {k === "dental_center" ? t("معايير مراكز الأسنان 2022", "Dental center standards 2022") : t("مجمع أسنان وجلدية: معايير المجمعات 2020", "Dental and dermatology complex: ambulatory care standards 2020")}
               </div>
             </button>
           ))}
         </div>
-        {lockType && <div className="mt-1 text-xs text-muted">نوع المنشأة ثابت بعد الإنشاء لأن التقييمات مبنية عليه.</div>}
+        {lockType && <div className="mt-1 text-xs text-muted">{t("نوع المنشأة ثابت بعد الإنشاء لأن التقييمات مبنية عليه.", "The facility type is fixed after creation because assessments are built on it.")}</div>}
       </div>
       <div>
-        <label className="label">الخدمات المقدمة (تحدد الفصول المنطبقة)</label>
+        <label className="label">{t("الخدمات المقدمة (تحدد الفصول المنطبقة)", "Services provided (decide which chapters apply)")}</label>
         <div className="flex flex-wrap gap-2">
           {SERVICES_FOR[v.facility_type].map((svc) => (
             <label key={svc} className={`chip cursor-pointer border px-3 py-1.5 text-[13px] ${v.services.includes(svc) ? "border-brand-700 bg-brand-700 text-white" : "border-line-strong bg-paper text-muted"}`}>
               <input type="checkbox" className="hidden" checked={v.services.includes(svc)} onChange={() => toggle(svc)} />
-              {SERVICE[svc]}
+              {L.SERVICE[svc]}
             </label>
           ))}
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <div><label className="label">المدينة</label>
+        <div><label className="label">{t("المدينة", "City")}</label>
           <input className="input" value={v.city} onChange={(e) => setV({ ...v, city: e.target.value })} /></div>
-        <div><label className="label">موعد زيارة سباهي المتوقع</label>
+        <div><label className="label">{t("موعد زيارة سباهي المتوقع", "Expected CBAHI survey date")}</label>
           <input className="input" type="date" value={v.target_survey_date} onChange={(e) => setV({ ...v, target_survey_date: e.target.value })} /></div>
-        <div><label className="label">رقم ترخيص وزارة الصحة</label>
+        <div><label className="label">{t("رقم ترخيص وزارة الصحة", "MOH license number")}</label>
           <input className="input en" value={v.moh_license_no} onChange={(e) => setV({ ...v, moh_license_no: e.target.value })} /></div>
-        <div><label className="label">رقم التسجيل في سباهي</label>
+        <div><label className="label">{t("رقم التسجيل في سباهي", "CBAHI registration number")}</label>
           <input className="input en" value={v.cbahi_registration_no} onChange={(e) => setV({ ...v, cbahi_registration_no: e.target.value })} /></div>
       </div>
-      <button className="btn btn-primary w-full" disabled={busy}>{busy ? "..." : "حفظ المنشأة"}</button>
+      <button className="btn btn-primary w-full" disabled={busy}>{busy ? "..." : t("حفظ المنشأة", "Save facility")}</button>
     </form>
   );
 }

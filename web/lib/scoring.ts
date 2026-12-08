@@ -1,4 +1,5 @@
 // حساب الجاهزية بنفس قواعد سباهي (ونفس منطق v_assessment_readiness في قاعدة البيانات)
+import type { Lang } from "./lang-store";
 
 export type Program = {
   id: string; code: string; name_ar: string | null; name_en: string; edition: string | null;
@@ -6,10 +7,11 @@ export type Program = {
 };
 export type Chapter = { id: string; code: string; title_ar: string | null; title_en: string; sort_order: number; linked_service: string | null };
 export type Standard = {
-  id: string; chapter_id: string; code: string; statement_en: string; explanation_en: string | null;
+  id: string; chapter_id: string; code: string; statement_en: string; statement_ar: string | null;
+  explanation_en: string | null; explanation_ar: string | null;
   is_core: boolean; sort_order: number;
 };
-export type Sub = { id: string; standard_id: string; code: string; text_en: string; evidence_methods: string[]; sort_order: number };
+export type Sub = { id: string; standard_id: string; code: string; text_en: string; text_ar: string | null; evidence_methods: string[]; sort_order: number };
 export type Resp = {
   id?: string; substandard_id: string; score: number | null; is_na: boolean; note: string | null;
   document_status: string | null; document_location: string | null; needs_consultant?: boolean;
@@ -31,8 +33,9 @@ const pct = (p: number, m: number) => (m > 0 ? Math.round((1000 * p) / m) / 10 :
 
 export function computeReadiness(
   program: Program, chapters: Chapter[], standards: Standard[], subs: Sub[],
-  responses: Map<string, Resp>, applicable: Map<string, boolean>,
+  responses: Map<string, Resp>, applicable: Map<string, boolean>, lang: Lang = "ar",
 ): Readiness {
+  const en = lang === "en";
   const subsByStd = new Map<string, Sub[]>();
   for (const s of subs) {
     if (!subsByStd.has(s.standard_id)) subsByStd.set(s.standard_id, []);
@@ -69,11 +72,11 @@ export function computeReadiness(
   const overall = pct(P, M);
   const threshold = Number(program.pass_threshold_pct);
   const reasons: string[] = [];
-  if (overall == null) reasons.push("ما تم تقييم أي معيار بعد");
-  else if (overall < threshold) reasons.push(`النسبة الكلية ${overall}٪ أقل من حد النجاح ${threshold}٪`);
-  if (program.core_must_be_full && coreGaps.length) reasons.push(`${coreGaps.length} معيار أساسي غير مستوفى بالكامل`);
+  if (overall == null) reasons.push(en ? "No standard has been assessed yet" : "ما تم تقييم أي معيار بعد");
+  else if (overall < threshold) reasons.push(en ? `Overall score ${overall}% is below the pass mark ${threshold}%` : `النسبة الكلية ${overall}٪ أقل من حد النجاح ${threshold}٪`);
+  if (program.core_must_be_full && coreGaps.length) reasons.push(en ? `${coreGaps.length} core standards not fully met` : `${coreGaps.length} معيار أساسي غير مستوفى بالكامل`);
   if (program.min_standard_pct != null && belowMin.length)
-    reasons.push(`${belowMin.length} معيار نسبته أقل من ${program.min_standard_pct}٪`);
+    reasons.push(en ? `${belowMin.length} standards scored below ${program.min_standard_pct}%` : `${belowMin.length} معيار نسبته أقل من ${program.min_standard_pct}٪`);
   const wouldPass = reasons.length === 0;
 
   return { overall, points: P, max: M, threshold, coreGaps, belowMin, unanswered: U, total: T, wouldPass, reasons, byStandard, byChapter };

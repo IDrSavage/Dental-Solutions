@@ -5,7 +5,8 @@ import { useCallback, useEffect, useState } from "react";
 import { errMsg, supabase } from "@/lib/supabase";
 import { useSession } from "@/components/session";
 import { Empty, ErrorBox, Loading, PageHeader, Tag } from "@/components/ui";
-import { REQUEST_KIND, REQUEST_STATUS, fmtDate, fmtPhone } from "@/lib/labels";
+import { fmtPhone } from "@/lib/labels";
+import { useLang } from "@/components/lang";
 import { waLink } from "@/lib/contact";
 
 type Req = {
@@ -18,10 +19,12 @@ const OPEN = ["new", "contacted", "scheduled"];
 
 export default function Requests() {
   const { s } = useSession();
+  const { t, L, en, fmtDate } = useLang();
   const router = useRouter();
   const [list, setList] = useState<Req[] | null>(null);
   const [err, setErr] = useState("");
   const [show, setShow] = useState<"open" | "all">("open");
+  const canEdit = s.role !== "viewer";
 
   const load = useCallback(async () => {
     const { data, error } = await supabase().from("service_requests")
@@ -43,7 +46,7 @@ export default function Requests() {
   async function makeClient(r: Req) {
     const { data, error } = await supabase().from("clients").insert({
       org_id: s.orgId, name: r.facility_name || r.name, contact_name: r.name, contact_phone: r.phone, contact_email: r.email,
-      notes: r.message ? `من طلب ${REQUEST_KIND[r.kind]}: ${r.message}` : null,
+      notes: r.message ? t(`من طلب ${L.REQUEST_KIND[r.kind]}: ${r.message}`, `From a request (${L.REQUEST_KIND[r.kind]}): ${r.message}`) : null,
     }).select("id").single();
     if (error) return setErr(errMsg(error));
     await supabase().from("service_requests").update({ client_id: data.id }).eq("id", r.id);
@@ -56,29 +59,29 @@ export default function Requests() {
 
   return (
     <>
-      <PageHeader eyebrow="الطلبات" title="طلبات العملاء" sub={`${fresh} طلب جديد · من الموقع ومن حسابات العملاء`}
+      <PageHeader eyebrow={t("الطلبات", "Requests")} title={t("طلبات العملاء", "Client requests")} sub={t(`${fresh} طلب جديد · من الموقع ومن حسابات العملاء`, `${fresh} new · from the website and from client accounts`)}
         actions={
           <div className="seg">
-            <button onClick={() => setShow("open")} aria-pressed={show === "open"}>المفتوحة</button>
-            <button onClick={() => setShow("all")} aria-pressed={show === "all"}>الكل</button>
+            <button onClick={() => setShow("open")} aria-pressed={show === "open"}>{t("المفتوحة", "Open")}</button>
+            <button onClick={() => setShow("all")} aria-pressed={show === "all"}>{t("الكل", "All")}</button>
           </div>
         } />
       <ErrorBox msg={err} />
-      {rows.length === 0 ? <Empty title="ما فيه طلبات">الطلبات من صفحة الموقع ومن حسابات العملاء تظهر هنا.</Empty> : (
+      {rows.length === 0 ? <Empty title={t("ما فيه طلبات", "No requests")}>{t("الطلبات من صفحة الموقع ومن حسابات العملاء تظهر هنا.", "Requests from the website and from client accounts show up here.")}</Empty> : (
         <div className="space-y-3">
           {rows.map((r) => (
             <div key={r.id} className={`card border-s-2 ${r.status === "new" ? "border-s-warn" : "border-s-transparent"}`}>
               <div className="flex flex-wrap items-start gap-x-6 gap-y-3 px-5 py-4">
                 <div className="min-w-56 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Tag tone={r.kind === "visit" ? "accent" : r.kind === "upgrade" ? "ok" : "info"}>{REQUEST_KIND[r.kind]}</Tag>
+                    <Tag tone={r.kind === "visit" ? "accent" : r.kind === "upgrade" ? "ok" : "info"}>{L.REQUEST_KIND[r.kind]}</Tag>
                     <span className="font-semibold">{r.name}</span>
-                    <span className="text-xs text-muted">{fmtDate(r.created_at)} · {r.source === "portal" ? "من حساب العميل" : "من الموقع"}</span>
+                    <span className="text-xs text-muted">{fmtDate(r.created_at)} · {r.source === "portal" ? t("من حساب العميل", "from the client account") : t("من الموقع", "from the website")}</span>
                   </div>
                   <div className="mt-1.5 text-[13px] text-muted">
                     {r.facility_id
                       ? <Link href={`/facilities/${r.facility_id}`} className="font-semibold text-brand-700 hover:underline">{r.facility_name}</Link>
-                      : (r.facility_name ?? "بدون اسم منشأة")}
+                      : (r.facility_name ?? t("بدون اسم منشأة", "No facility name"))}
                     {r.city ? ` - ${r.city}` : ""}{r.email ? <> - <span className="en">{r.email}</span></> : null}
                   </div>
                   {r.message && <p className="mt-2 whitespace-pre-line text-[14px] leading-7">{r.message}</p>}
@@ -86,22 +89,22 @@ export default function Requests() {
                 <div className="flex flex-col items-start gap-2">
                   <div className="flex items-center gap-3 text-[13px]">
                     <a href={`tel:+${r.phone}`} className="code font-semibold text-ink hover:underline" dir="ltr">{fmtPhone(r.phone)}</a>
-                    <a href={waLink(`السلام عليكم ${r.name}، معك حلول الأسنان بخصوص طلب ${REQUEST_KIND[r.kind]}`, r.phone)} target="_blank" rel="noopener noreferrer"
-                      className="font-semibold text-ok hover:underline">واتساب</a>
+                    <a href={waLink(en ? `Hello ${r.name}, this is Dental Solutions about your request (${L.REQUEST_KIND[r.kind]})` : `السلام عليكم ${r.name}، معك حلول الأسنان بخصوص طلب ${L.REQUEST_KIND[r.kind]}`, r.phone)} target="_blank" rel="noopener noreferrer"
+                      className="font-semibold text-ok hover:underline">{t("واتساب", "WhatsApp")}</a>
                   </div>
-                  <select className="input h-8 w-44 py-0 text-[13px]" value={r.status} onChange={(e) => patch(r, { status: e.target.value })}>
-                    {Object.entries(REQUEST_STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                  <select className="input h-8 w-44 py-0 text-[13px]" disabled={!canEdit} value={r.status} onChange={(e) => patch(r, { status: e.target.value })}>
+                    {Object.entries(L.REQUEST_STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                   </select>
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-3 border-t border-line bg-[#fbfaf7] px-5 py-2.5">
-                <NoteField value={r.staff_note ?? ""} onSave={(v) => patch(r, { staff_note: v || null })} />
+                <NoteField value={r.staff_note ?? ""} disabled={!canEdit} onSave={(v) => patch(r, { staff_note: v || null })} />
                 {r.facility_id ? (
-                  <Link href={`/facilities/${r.facility_id}`} className="btn btn-ghost h-8 text-[13px]">{r.kind === "visit" ? "افتح المنشأة وابدأ تقييم الزيارة" : "افتح المنشأة"}</Link>
+                  <Link href={`/facilities/${r.facility_id}`} className="btn btn-ghost h-8 text-[13px]">{r.kind === "visit" ? t("افتح المنشأة وابدأ تقييم الزيارة", "Open the facility and start the visit assessment") : t("افتح المنشأة", "Open the facility")}</Link>
                 ) : r.client_id ? (
-                  <Link href={`/facilities/new?client=${r.client_id}`} className="btn btn-ghost h-8 text-[13px]">أضف منشأته</Link>
+                  <Link href={`/facilities/new?client=${r.client_id}`} className="btn btn-ghost h-8 text-[13px]">{t("أضف منشأته", "Add their facility")}</Link>
                 ) : s.role === "owner" && (
-                  <button className="btn btn-ghost h-8 text-[13px]" onClick={() => makeClient(r)}>سجّله عميلاً</button>
+                  <button className="btn btn-ghost h-8 text-[13px]" onClick={() => makeClient(r)}>{t("سجّله عميلاً", "Register as a client")}</button>
                 )}
               </div>
             </div>
@@ -112,10 +115,11 @@ export default function Requests() {
   );
 }
 
-function NoteField({ value, onSave }: { value: string; onSave: (v: string) => void }) {
+function NoteField({ value, onSave, disabled }: { value: string; onSave: (v: string) => void; disabled?: boolean }) {
+  const { t } = useLang();
   const [v, setV] = useState(value);
   return (
-    <input className="input h-8 min-w-48 flex-1 bg-paper text-[13px]" placeholder="ملاحظة داخلية (ما يشوفها العميل)" value={v}
+    <input className="input h-8 min-w-48 flex-1 bg-paper text-[13px]" placeholder={t("ملاحظة داخلية (ما يشوفها العميل)", "Internal note (the client does not see it)")} disabled={disabled} value={v}
       onChange={(e) => setV(e.target.value)} onBlur={() => v.trim() !== value && onSave(v.trim())} />
   );
 }

@@ -6,7 +6,7 @@ import { errMsg, supabase } from "@/lib/supabase";
 import { useClient } from "@/components/client-session";
 import { UpgradeCta } from "@/components/upgrade-cta";
 import { Bar, ErrorBox, Loading, PageHeader, Pct, SectionTitle, Tag } from "@/components/ui";
-import { FACILITY_TYPE, REQUEST_KIND, REQUEST_STATUS, SERVICE, fmtDate } from "@/lib/labels";
+import { useLang } from "@/components/lang";
 
 type Asm = { id: string; facility_id: string; created_at: string };
 type Ready = { assessment_id: string; overall_pct: number | null; unanswered_items: number };
@@ -14,6 +14,7 @@ type Req = { id: string; kind: string; status: string; created_at: string };
 
 export default function PortalHome() {
   const { c } = useClient();
+  const { t, L, en, fmtDate } = useLang();
   const router = useRouter();
   const [asm, setAsm] = useState<Map<string, Asm>>(new Map());
   const [ready, setReady] = useState<Map<string, Ready>>(new Map());
@@ -53,12 +54,12 @@ export default function PortalHome() {
     router.push(`/portal/assessment/${data}`);
   }
 
-  if (!c.facilities.length) return <div className="text-muted">ما فيه منشأة مسجلة. <Link className="text-brand-700 underline" href="/register">سجّل منشأتك</Link></div>;
+  if (!c.facilities.length) return <div className="text-muted">{t("ما فيه منشأة مسجلة.", "No facility registered yet.")} <Link className="text-brand-700 underline" href="/register">{t("سجّل منشأتك", "Register your facility")}</Link></div>;
   if (!loaded) return err ? <ErrorBox msg={err} /> : <Loading />;
 
   return (
     <>
-      <PageHeader eyebrow="منشأتي" title={`أهلاً ${c.fullName}`} sub="من هنا تقيّم منشأتك وتتابع طلباتك معنا" />
+      <PageHeader eyebrow={t("منشأتي", "My facility")} title={t(`أهلاً ${c.fullName}`, `Welcome, ${c.fullName}`)} sub={t("من هنا تقيّم منشأتك وتتابع طلباتك معنا", "Assess your facility and follow your requests with us from here")} />
       <ErrorBox msg={err} />
       {c.facilities.map((f) => {
         const a = asm.get(f.id);
@@ -69,32 +70,34 @@ export default function PortalHome() {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div className="display text-lg font-bold">{f.name}</div>
-                  <div className="mt-0.5 text-[13px] text-muted">{FACILITY_TYPE[f.facility_type]}{f.city ? ` - ${f.city}` : ""}</div>
+                  <div className="mt-0.5 text-[13px] text-muted">{L.FACILITY_TYPE[f.facility_type]}{f.city ? ` - ${f.city}` : ""}</div>
                 </div>
-                <div className="flex flex-wrap gap-1">{(services.get(f.id) ?? []).map((s) => <Tag key={s} tone="info">{SERVICE[s]}</Tag>)}</div>
+                <div className="flex flex-wrap gap-1">{(services.get(f.id) ?? []).map((s) => <Tag key={s} tone="info">{L.SERVICE[s]}</Tag>)}</div>
               </div>
               <div className="mt-6 border-t border-line pt-5">
-                <div className="eyebrow">التقييم الذاتي</div>
+                <div className="eyebrow">{t("التقييم الذاتي", "Self-assessment")}</div>
                 {!a ? (
                   <>
                     <p className="mt-2 text-[14px] leading-7 text-muted">
-                      قيّم منشأتك على معايير الاعتماد بنداً بنداً. اللي ما تقدر تحكم عليه علّمه «يحتاج مستشار».
-                      بعدها تشوف مستواك الحالي.
+                      {t("قيّم منشأتك على معايير الاعتماد بنداً بنداً. اللي ما تقدر تحكم عليه علّمه «يحتاج مستشار». بعدها تشوف مستواك الحالي.",
+                        "Assess your facility against the accreditation standards item by item. Mark what you cannot judge as “Needs consultant”. Then you see your current level.")}
                     </p>
-                    <button className="btn btn-primary mt-4 h-10 px-6" disabled={busy} onClick={() => start(f.id)}>ابدأ التقييم الذاتي</button>
+                    <button className="btn btn-primary mt-4 h-10 px-6" disabled={busy} onClick={() => start(f.id)}>{t("ابدأ التقييم الذاتي", "Start the self-assessment")}</button>
                   </>
                 ) : (
                   <>
                     <div className="mt-2 flex flex-wrap items-end gap-4">
-                      <Pct value={r?.overall_pct ?? null} className="text-4xl" />
+                      {r?.overall_pct != null && r.unanswered_items > 0
+                        ? <span className="num text-4xl font-semibold text-muted">{r.overall_pct}%</span>
+                        : <Pct value={r?.overall_pct ?? null} className="text-4xl" />}
                       <span className="pb-1.5 text-[13px] text-muted">
-                        {r?.overall_pct == null ? "ما جاوبت على أي بند بعد" : r.unanswered_items > 0 ? `باقي ${r.unanswered_items} بند بدون إجابة` : "جاوبت على كل البنود"}
+                        {r?.overall_pct == null ? t("ما جاوبت على أي بند بعد", "You have not answered any item yet") : r.unanswered_items > 0 ? t(`نسبة مؤقتة: باقي ${r.unanswered_items} بند بدون إجابة`, `Provisional score: ${r.unanswered_items} items still unanswered`) : t("جاوبت على كل البنود", "You answered every item")}
                       </span>
                     </div>
                     <Bar value={r?.overall_pct ?? null} className="mt-3 h-2" />
                     <div className="mt-5 flex flex-wrap gap-2">
-                      <Link href={`/portal/assessment/${a.id}`} className="btn btn-primary">{r?.overall_pct == null ? "ابدأ" : "كمّل التقييم"}</Link>
-                      <Link href={`/portal/result/${a.id}`} className="btn btn-ghost">شوف مستواك</Link>
+                      <Link href={`/portal/assessment/${a.id}`} className="btn btn-primary">{r?.overall_pct == null ? t("ابدأ", "Start") : t("كمّل التقييم", "Continue the assessment")}</Link>
+                      <Link href={`/portal/result/${a.id}`} className="btn btn-ghost">{t("شوف مستواك", "See your level")}</Link>
                     </div>
                   </>
                 )}
@@ -107,13 +110,13 @@ export default function PortalHome() {
 
       {reqs.length > 0 && (
         <>
-          <SectionTitle aside={`${reqs.length} طلب`}>طلباتك</SectionTitle>
+          <SectionTitle aside={en ? `${reqs.length} ${reqs.length === 1 ? "request" : "requests"}` : `${reqs.length} طلب`}>{t("طلباتك", "Your requests")}</SectionTitle>
           <div className="card divide-y divide-line">
             {reqs.map((q) => (
               <div key={q.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-[14px]">
-                <span className="font-semibold">{REQUEST_KIND[q.kind]}</span>
+                <span className="font-semibold">{L.REQUEST_KIND[q.kind]}</span>
                 <span className="text-muted">{fmtDate(q.created_at)}</span>
-                <Tag tone={q.status === "new" ? "warn" : q.status === "closed" ? "muted" : "ok"}>{q.status === "new" ? "وصلنا، بنتواصل معك" : REQUEST_STATUS[q.status]}</Tag>
+                <Tag tone={q.status === "new" ? "warn" : q.status === "closed" ? "muted" : "ok"}>{q.status === "new" ? t("وصلنا، بنتواصل معك", "Received, we will contact you") : L.REQUEST_STATUS[q.status]}</Tag>
               </div>
             ))}
           </div>

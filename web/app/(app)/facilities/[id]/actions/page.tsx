@@ -5,12 +5,13 @@ import { errMsg, supabase } from "@/lib/supabase";
 import { useSession } from "@/components/session";
 import { Empty, ErrorBox, Loading, Modal, PageHeader } from "@/components/ui";
 import { FacilityNav } from "@/components/facility-nav";
-import { ACTION_STATUS, PRIORITY, daysUntil, fmtDate } from "@/lib/labels";
+import { daysUntil } from "@/lib/labels";
+import { useLang } from "@/components/lang";
 
 type Item = {
   id: string; title: string; description: string | null; owner_name: string | null; owner_role: string | null;
   priority: string; status: string; due_date: string | null; closed_at: string | null; substandard_id: string | null;
-  substandards: { code: string; text_en: string } | null;
+  substandards: { code: string; text_en: string; text_ar: string | null } | null;
 };
 const blank = { title: "", description: "", owner_name: "", owner_role: "", priority: "medium", status: "open", due_date: "" };
 const PR_TONE: Record<string, string> = { critical: "bg-bad-soft text-bad", high: "bg-warn-soft text-warn", medium: "bg-info-soft text-brand-700", low: "bg-canvas text-muted" };
@@ -19,6 +20,7 @@ const ST_TONE: Record<string, string> = { open: "bg-canvas text-ink", in_progres
 export default function ActionsPage() {
   const { id } = useParams<{ id: string }>();
   const { s } = useSession();
+  const { t, L, c: ct, fmtDate } = useLang();
   const [items, setItems] = useState<Item[] | null>(null);
   const [fac, setFac] = useState<{ name: string; org_id: string } | null>(null);
   const [err, setErr] = useState("");
@@ -30,7 +32,7 @@ export default function ActionsPage() {
     const sb = supabase();
     const [f, a] = await Promise.all([
       sb.from("facilities").select("name, org_id").eq("id", id).maybeSingle(),
-      sb.from("action_items").select("id, title, description, owner_name, owner_role, priority, status, due_date, closed_at, substandard_id, substandards(code, text_en)")
+      sb.from("action_items").select("id, title, description, owner_name, owner_role, priority, status, due_date, closed_at, substandard_id, substandards(code, text_en, text_ar)")
         .eq("facility_id", id).order("due_date", { nullsFirst: false }).range(0, 1999),
     ]);
     if (f.error || a.error) return setErr(errMsg(f.error || a.error));
@@ -60,29 +62,29 @@ export default function ActionsPage() {
 
   if (!items) return err ? <ErrorBox msg={err} /> : <Loading />;
   const shown = items.filter((i) => status === "all" ? true : status === "active" ? ["open", "in_progress"].includes(i.status) : i.status === status);
-  const counts = Object.fromEntries(Object.keys(ACTION_STATUS).map((k) => [k, items.filter((i) => i.status === k).length]));
+  const counts = Object.fromEntries(Object.keys(L.ACTION_STATUS).map((k) => [k, items.filter((i) => i.status === k).length]));
   const overdue = items.filter((i) => ["open", "in_progress"].includes(i.status) && (daysUntil(i.due_date) ?? 1) < 0).length;
 
   return (
     <>
-      <PageHeader tabs={<FacilityNav id={id} />} title={fac?.name ?? ""} sub="خطة العمل التصحيحية" back={{ href: "/", label: "لوحة المتابعة" }}
+      <PageHeader tabs={<FacilityNav id={id} />} title={fac?.name ?? ""} sub={t("خطة العمل التصحيحية", "Corrective action plan")} back={{ href: "/dashboard", label: t("لوحة المتابعة", "Dashboard") }}
         actions={<>
-          <button className="btn btn-ghost" onClick={() => window.print()}>طباعة</button>
-          {canEdit && <button className="btn btn-primary" onClick={() => setEdit({ ...blank })}>+ بند جديد</button>}
+          <button className="btn btn-ghost" onClick={() => window.print()}>{t("طباعة", "Print")}</button>
+          {canEdit && <button className="btn btn-primary" onClick={() => setEdit({ ...blank })}>{t("+ بند جديد", "+ New item")}</button>}
         </>} />
       <ErrorBox msg={err} />
       <div className="no-print mb-4 flex flex-wrap gap-2 text-sm">
-        {[["active", `الحالية (${(counts.open ?? 0) + (counts.in_progress ?? 0)})`], ["done", `المنجزة (${counts.done ?? 0})`],
-          ["verified", `تم التحقق (${counts.verified ?? 0})`], ["all", `الكل (${items.length})`]].map(([k, l]) => (
+        {[["active", `${t("الحالية", "Current")} (${(counts.open ?? 0) + (counts.in_progress ?? 0)})`], ["done", `${t("المنجزة", "Done")} (${counts.done ?? 0})`],
+          ["verified", `${t("تم التحقق", "Verified")} (${counts.verified ?? 0})`], ["all", `${t("الكل", "All")} (${items.length})`]].map(([k, l]) => (
           <button key={k} onClick={() => setStatusF(k)} className={`rounded-sm border px-3 py-1.5 text-[13px] ${status === k ? "border-brand-700 bg-brand-700 text-white" : "border-line-strong bg-paper text-muted hover:text-ink"}`}>{l}</button>
         ))}
-        {overdue > 0 && <span className="chip self-center bg-bad-soft text-bad">{overdue} متأخر</span>}
+        {overdue > 0 && <span className="chip self-center bg-bad-soft text-bad">{overdue} {t("متأخر", "overdue")}</span>}
       </div>
-      {shown.length === 0 ? <Empty title="لا توجد بنود">أنشئ البنود من تقرير الفجوات بضغطة، أو أضف بنداً يدوياً.</Empty> : (
+      {shown.length === 0 ? <Empty title={t("لا توجد بنود", "No items")}>{t("أنشئ البنود من تقرير الفجوات بضغطة، أو أضف بنداً يدوياً.", "Create items from the gap report in one click, or add one by hand.")}</Empty> : (
         <div className="card overflow-x-auto">
           <table className="tbl">
             <thead><tr>
-              <th>البند</th><th>المسؤول</th><th>الأولوية</th><th>الموعد</th><th>الحالة</th>
+              <th>{t("البند", "Item")}</th><th>{t("المسؤول", "Owner")}</th><th>{t("الأولوية", "Priority")}</th><th>{t("الموعد", "Due")}</th><th>{t("الحالة", "Status")}</th>
             </tr></thead>
             <tbody>
               {shown.map((it) => {
@@ -91,21 +93,21 @@ export default function ActionsPage() {
                 return (
                   <tr key={it.id} className="align-top">
                     <td className="max-w-md">
-                      <button className="text-right font-semibold text-brand-700 hover:underline" disabled={!canEdit}
+                      <button className="text-start font-semibold text-brand-700 hover:underline" disabled={!canEdit}
                         onClick={() => setEdit({ id: it.id, title: it.title, description: it.description ?? "", owner_name: it.owner_name ?? "",
                           owner_role: it.owner_role ?? "", priority: it.priority, status: it.status, due_date: it.due_date ?? "" })}>{it.title}</button>
-                      {it.substandards && <div className="en mt-1 line-clamp-2 text-xs text-muted"><span className="code">{it.substandards.code}</span>: {it.substandards.text_en}</div>}
+                      {it.substandards && <div className={`${ct(it.substandards.text_ar, it.substandards.text_en).cls} mt-1 line-clamp-2 text-xs text-muted`}><span className="code">{it.substandards.code}</span>: {ct(it.substandards.text_ar, it.substandards.text_en).text}</div>}
                       {it.description && <div className="mt-1 text-xs">{it.description}</div>}
                     </td>
                     <td className="text-xs">{it.owner_name ?? "-"}{it.owner_role && <div className="text-muted">{it.owner_role}</div>}</td>
-                    <td><span className={`chip ${PR_TONE[it.priority]}`}>{PRIORITY[it.priority]}</span></td>
-                    <td className={`whitespace-nowrap text-xs ${late ? "font-semibold text-bad" : ""}`}>{fmtDate(it.due_date)}{late && <div>متأخر {-d!} يوم</div>}</td>
+                    <td><span className={`chip ${PR_TONE[it.priority]}`}>{L.PRIORITY[it.priority]}</span></td>
+                    <td className={`whitespace-nowrap text-xs ${late ? "font-semibold text-bad" : ""}`}>{fmtDate(it.due_date)}{late && <div>{t(`متأخر ${-d!} يوم`, `${-d!} days overdue`)}</div>}</td>
                     <td>
                       {canEdit ? (
                         <select className={`rounded-sm border-0 px-2 py-1 text-xs font-semibold ${ST_TONE[it.status]}`} value={it.status} onChange={(e) => quickStatus(it, e.target.value)}>
-                          {Object.entries(ACTION_STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                          {Object.entries(L.ACTION_STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                         </select>
-                      ) : <span className={`chip ${ST_TONE[it.status]}`}>{ACTION_STATUS[it.status]}</span>}
+                      ) : <span className={`chip ${ST_TONE[it.status]}`}>{L.ACTION_STATUS[it.status]}</span>}
                     </td>
                   </tr>
                 );
@@ -115,23 +117,23 @@ export default function ActionsPage() {
         </div>
       )}
 
-      <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? "تعديل البند" : "بند جديد"}>
+      <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? t("تعديل البند", "Edit item") : t("بند جديد", "New item")}>
         {edit && (
           <form onSubmit={save} className="space-y-3">
-            <div><label className="label">العنوان</label><input className="input" required value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} /></div>
-            <div><label className="label">المطلوب</label><textarea className="input" rows={3} value={edit.description} onChange={(e) => setEdit({ ...edit, description: e.target.value })} /></div>
+            <div><label className="label">{t("العنوان", "Title")}</label><input className="input" required value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} /></div>
+            <div><label className="label">{t("المطلوب", "What is needed")}</label><textarea className="input" rows={3} value={edit.description} onChange={(e) => setEdit({ ...edit, description: e.target.value })} /></div>
             <div className="grid grid-cols-2 gap-3">
-              <div><label className="label">المسؤول في المنشأة</label><input className="input" value={edit.owner_name} onChange={(e) => setEdit({ ...edit, owner_name: e.target.value })} /></div>
-              <div><label className="label">المنصب</label><input className="input" value={edit.owner_role} onChange={(e) => setEdit({ ...edit, owner_role: e.target.value })} /></div>
-              <div><label className="label">الأولوية</label>
+              <div><label className="label">{t("المسؤول في المنشأة", "Owner at the facility")}</label><input className="input" value={edit.owner_name} onChange={(e) => setEdit({ ...edit, owner_name: e.target.value })} /></div>
+              <div><label className="label">{t("المنصب", "Position")}</label><input className="input" value={edit.owner_role} onChange={(e) => setEdit({ ...edit, owner_role: e.target.value })} /></div>
+              <div><label className="label">{t("الأولوية", "Priority")}</label>
                 <select className="input" value={edit.priority} onChange={(e) => setEdit({ ...edit, priority: e.target.value })}>
-                  {Object.entries(PRIORITY).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
-              <div><label className="label">الموعد</label><input className="input" type="date" value={edit.due_date} onChange={(e) => setEdit({ ...edit, due_date: e.target.value })} /></div>
-              <div><label className="label">الحالة</label>
+                  {Object.entries(L.PRIORITY).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
+              <div><label className="label">{t("الموعد", "Due date")}</label><input className="input" type="date" value={edit.due_date} onChange={(e) => setEdit({ ...edit, due_date: e.target.value })} /></div>
+              <div><label className="label">{t("الحالة", "Status")}</label>
                 <select className="input" value={edit.status} onChange={(e) => setEdit({ ...edit, status: e.target.value })}>
-                  {Object.entries(ACTION_STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
+                  {Object.entries(L.ACTION_STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
             </div>
-            <button className="btn btn-primary w-full">حفظ</button>
+            <button className="btn btn-primary w-full">{t("حفظ", "Save")}</button>
           </form>
         )}
       </Modal>

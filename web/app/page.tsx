@@ -1,31 +1,56 @@
+"use client";
 import Link from "next/link";
 import { Brand } from "@/components/ui";
 import { RequestForm } from "@/components/request-form";
+import { LangToggle, useLang } from "@/components/lang";
 import { WHATSAPP, waLink } from "@/lib/contact";
 
-const SERVICES: [string, string][] = [
-  ["تقييم الجاهزية", "تقييم شامل للمنشأة على معايير سباهي الخاصة بنوعها، ونسبة جاهزية محسوبة بنفس قواعد قرار الاعتماد."],
-  ["خطة سد الفجوات", "كل نقص يتحول إلى مهمة واضحة: وش المطلوب، ومين المسؤول، ومتى تنتهي."],
-  ["الوثائق والسياسات", "نجهّز معكم السياسات والإجراءات والسجلات المطلوبة، ونرتبها مثل ما يطلبها المقيّم."],
-  ["تأهيل الفريق", "تدريب الكادر على المتطلبات اليومية وعلى الأسئلة المتوقعة يوم الزيارة."],
-  ["الزيارة التجريبية", "محاكاة كاملة لزيارة الاعتماد قبل موعدها، عشان ما تكون الزيارة الحقيقية أول تجربة."],
-  ["المتابعة حتى الاعتماد", "نتابع التقدم معكم خطوة بخطوة إلى يوم الزيارة."],
+type Pair = [string, string];
+const P = (ar: Pair, en: Pair) => ({ ar, en });
+
+const SERVICES = [
+  P(["تقييم الجاهزية", "تقييم شامل للمنشأة على معايير سباهي الخاصة بنوعها، ونسبة جاهزية محسوبة بنفس قواعد قرار الاعتماد."],
+    ["Readiness assessment", "A full assessment of your facility against the CBAHI standards for its type, with a readiness score calculated by the same rules as the accreditation decision."]),
+  P(["خطة سد الفجوات", "كل نقص يتحول إلى مهمة واضحة: وش المطلوب، ومين المسؤول، ومتى تنتهي."],
+    ["Gap closure plan", "Every gap becomes a clear task: what is needed, who owns it, and when it is due."]),
+  P(["الوثائق والسياسات", "نجهّز معكم السياسات والإجراءات والسجلات المطلوبة، ونرتبها مثل ما يطلبها المقيّم."],
+    ["Documents and policies", "We prepare the required policies, procedures and records with you, organised the way the surveyor asks for them."]),
+  P(["تأهيل الفريق", "تدريب الكادر على المتطلبات اليومية وعلى الأسئلة المتوقعة يوم الزيارة."],
+    ["Team preparation", "Staff training on the daily requirements and on the questions to expect on survey day."]),
+  P(["الزيارة التجريبية", "محاكاة كاملة لزيارة الاعتماد قبل موعدها، عشان ما تكون الزيارة الحقيقية أول تجربة."],
+    ["Mock survey", "A full rehearsal of the accreditation visit ahead of time, so the real visit is not your first."]),
+  P(["المتابعة حتى الاعتماد", "نتابع التقدم معكم خطوة بخطوة إلى يوم الزيارة."],
+    ["Follow-up to accreditation", "We track progress with you step by step until survey day."]),
 ];
 
-const STEPS: [string, string][] = [
-  ["سجّل منشأتك", "حساب لمنشأتك على المنصة خلال دقائق."],
-  ["قيّم نفسك", "عبّ اللي تعرفه، واللي ما تقدر تحكم عليه علّمه «يحتاج مستشار»."],
-  ["اعرف مستواك", "تشوف نسبة جاهزيتك الحالية، وكم باقي لك توصل للاعتماد."],
-  ["نوصلك للاعتماد", "نزوركم ونكمل التقييم، ونقدم لكم خطة وعرضاً على قد الشغل المطلوب."],
+const STEPS = [
+  P(["سجّل منشأتك", "حساب لمنشأتك على المنصة خلال دقائق."], ["Register your facility", "An account for your facility in minutes."]),
+  P(["قيّم نفسك", "عبّ اللي تعرفه، واللي ما تقدر تحكم عليه علّمه «يحتاج مستشار»."],
+    ["Assess yourself", "Answer what you know, and mark what you cannot judge as “Needs consultant”."]),
+  P(["اعرف مستواك", "تشوف نسبة جاهزيتك الحالية، وكم باقي لك توصل للاعتماد."],
+    ["See your level", "See your current readiness score and how far you are from accreditation."]),
+  P(["نوصلك للاعتماد", "نزوركم ونكمل التقييم، ونقدم لكم خطة وعرضاً على قد الشغل المطلوب."],
+    ["We take you there", "We visit, complete the assessment, and give you a plan and a quote sized to the work needed."]),
 ];
 
-const SAMPLE: [string, number][] = [
-  ["القيادة والإدارة", 82], ["مكافحة العدوى", 64], ["سلامة المرضى", 78], ["إدارة الأدوية", 58], ["المرافق والسلامة", 71],
+const WHY = [
+  P(["من داخل القطاع", "نعرف تفاصيل العمل اليومي في العيادة، فنطلب منكم اللي يناسب واقعكم مو قوائم نظرية."],
+    ["From inside the field", "We know the daily work of a clinic, so we ask for what fits your reality, not theoretical checklists."]),
+  P(["نفس منهجية الاعتماد", "نقيس الجاهزية بنفس قواعد قرار الاعتماد، فالنسبة اللي تشوفها تعني شي فعلاً."],
+    ["The same method as accreditation", "We measure readiness by the same rules as the accreditation decision, so the score you see actually means something."]),
+  P(["كل شي محفوظ ومتابَع", "تقييماتكم وتقدّمكم في منصة واحدة تشوفونها وقت ما تبغون."],
+    ["Everything saved and tracked", "Your assessments and progress live in one platform you can open any time."]),
+];
+
+const SAMPLE: [string, string, number][] = [
+  ["القيادة والإدارة", "Leadership", 82], ["مكافحة العدوى", "Infection control", 64], ["سلامة المرضى", "Patient safety", 78],
+  ["إدارة الأدوية", "Medication management", 58], ["المرافق والسلامة", "Facility and safety", 71],
 ];
 
 const tone = (p: number) => (p >= 75 ? "bg-ok" : p >= 50 ? "bg-warn" : "bg-bad");
 
 export default function Landing() {
+  const { t, lang } = useLang();
   return (
     <div className="min-h-screen bg-canvas">
       {/* الشريط العلوي */}
@@ -33,14 +58,15 @@ export default function Landing() {
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-8 px-5">
           <Link href="/" className="shrink-0"><Brand /></Link>
           <nav className="hidden gap-7 text-[13.5px] font-semibold text-muted md:flex">
-            <a href="#services" className="hover:text-ink">الخدمات</a>
-            <a href="#how" className="hover:text-ink">كيف نعمل</a>
-            <a href="#who" className="hover:text-ink">لمن</a>
-            <a href="#request" className="hover:text-ink">تواصل معنا</a>
+            <a href="#services" className="hover:text-ink">{t("الخدمات", "Services")}</a>
+            <a href="#how" className="hover:text-ink">{t("كيف نعمل", "How it works")}</a>
+            <a href="#who" className="hover:text-ink">{t("لمن", "Who it is for")}</a>
+            <a href="#request" className="hover:text-ink">{t("تواصل معنا", "Contact")}</a>
           </nav>
           <div className="ms-auto flex items-center gap-2">
-            <Link href="/login" className="btn btn-ghost">دخول</Link>
-            <Link href="/login?mode=up" className="btn btn-primary hidden sm:inline-flex">سجّل منشأتك</Link>
+            <LangToggle />
+            <Link href="/login" className="btn btn-ghost">{t("دخول", "Sign in")}</Link>
+            <Link href="/login?mode=up" className="btn btn-primary hidden sm:inline-flex">{t("سجّل منشأتك", "Register your facility")}</Link>
           </div>
         </div>
       </header>
@@ -52,18 +78,18 @@ export default function Landing() {
         <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:py-24">
           <div>
             <div className="mb-6 flex items-center gap-3 text-[12px] font-semibold text-accent-300">
-              <span className="h-px w-10 bg-accent-300" />استشارات اعتماد سباهي
+              <span className="h-px w-10 bg-accent-300" />{t("استشارات اعتماد سباهي", "CBAHI accreditation consulting")}
             </div>
-            <h1 className="text-[28px] font-bold leading-[1.6] lg:text-[36px]">
-              نجهّز منشأتك لاعتماد سباهي، من أول تقييم إلى يوم الزيارة
+            <h1 className="hl text-[28px] font-bold lg:text-[36px]">
+              {t("نجهّز منشأتك لاعتماد سباهي، من أول تقييم إلى يوم الزيارة", "We prepare your facility for CBAHI accreditation, from the first assessment to survey day")}
             </h1>
             <p className="mt-5 max-w-xl text-[15px] leading-8 text-white/70">
-              حلول الأسنان مكتب استشاري لمراكز الأسنان والمجمعات الطبية. نقيس جاهزيتكم على المعايير الوطنية،
-              ونحدد اللي ناقص، ونشتغل معكم على إكماله حتى تكونون جاهزين للزيارة.
+              {t("حلول الأسنان مكتب استشاري لمراكز الأسنان والمجمعات الطبية. نقيس جاهزيتكم على المعايير الوطنية، ونحدد اللي ناقص، ونشتغل معكم على إكماله حتى تكونون جاهزين للزيارة.",
+                "Dental Solutions is a consulting office for dental centers and medical complexes. We measure your readiness against the national standards, pinpoint what is missing, and work with you to close it until you are ready for the visit.")}
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
-              <Link href="/login?mode=up" className="btn h-11 bg-accent-300 px-6 text-[14px] text-brand-900 hover:bg-white">ابدأ التقييم الذاتي</Link>
-              <a href="#request" className="btn h-11 border border-white/30 px-6 text-[14px] text-white hover:border-white/70">اطلب زيارة تقييم</a>
+              <Link href="/login?mode=up" className="btn h-11 bg-accent-300 px-6 text-[14px] text-brand-900 hover:bg-white">{t("ابدأ التقييم الذاتي", "Start the self-assessment")}</Link>
+              <a href="#request" className="btn h-11 border border-white/30 px-6 text-[14px] text-white hover:border-white/70">{t("اطلب زيارة تقييم", "Request an assessment visit")}</a>
             </div>
           </div>
 
@@ -72,27 +98,29 @@ export default function Landing() {
             <div className="absolute -inset-3 border border-white/10" aria-hidden="true" />
             <div className="relative bg-paper p-6 text-ink shadow-[0_30px_60px_-30px_rgba(0,0,0,.6)]">
               <div className="flex items-center justify-between">
-                <div className="eyebrow">مستوى الجاهزية</div>
-                <span className="chip bg-canvas text-[11px] text-muted">مثال توضيحي</span>
+                <div className="eyebrow">{t("مستوى الجاهزية", "Readiness level")}</div>
+                <span className="chip bg-canvas text-[11px] text-muted">{t("مثال توضيحي", "Illustrative example")}</span>
               </div>
               <div className="mt-3 flex items-end gap-3">
                 <span className="num text-5xl font-semibold text-warn">71%</span>
-                <span className="pb-2 text-[13px] text-muted">قريب من حد الاعتماد</span>
+                <span className="pb-2 text-[13px] text-muted">{t("قريب من حد الاعتماد", "Close to the accreditation mark")}</span>
               </div>
               <div className="relative mt-4 h-2 bg-line">
-                <div className="absolute inset-y-0 right-0 bg-warn" style={{ width: "71%" }} />
-                <div className="absolute -inset-y-1 w-px bg-ink/60" style={{ right: "75%" }} />
+                <div className="absolute inset-y-0 start-0 bg-warn" style={{ width: "71%" }} />
+                <div className="absolute -inset-y-1 w-px bg-ink/60" style={{ insetInlineStart: "75%" }} />
               </div>
               <div className="mt-6 space-y-3.5">
-                {SAMPLE.map(([l, p]) => (
-                  <div key={l}>
-                    <div className="flex justify-between text-[13px]"><span>{l}</span><span className="num text-muted">{p}%</span></div>
+                {SAMPLE.map(([ar, en, p]) => (
+                  <div key={en}>
+                    <div className="flex justify-between text-[13px]"><span>{t(ar, en)}</span><span className="num text-muted">{p}%</span></div>
                     <div className="mt-1 h-1 bg-line"><div className={`h-full ${tone(p)}`} style={{ width: `${p}%` }} /></div>
                   </div>
                 ))}
               </div>
               <div className="mt-6 border-t border-line pt-4 text-[13px] text-muted">
-                <b className="text-ink">12</b> بند يحتاج مستشار · <b className="text-ink">2</b> معيار أساسي ناقص
+                {lang === "en"
+                  ? <><b className="text-ink">12</b> items need a consultant · <b className="text-ink">2</b> core standards incomplete</>
+                  : <><b className="text-ink">12</b> بند يحتاج مستشار · <b className="text-ink">2</b> معيار أساسي ناقص</>}
               </div>
             </div>
           </div>
@@ -103,15 +131,15 @@ export default function Landing() {
       <section id="services" className="scroll-mt-16 border-b border-line">
         <div className="mx-auto max-w-6xl px-5 py-20">
           <div className="max-w-2xl">
-            <div className="eyebrow">الخدمات</div>
-            <h2 className="mt-2 text-[26px] font-bold leading-[1.6]">كل اللي تحتاجه المنشأة قبل الزيارة، في مكان واحد</h2>
+            <div className="eyebrow">{t("الخدمات", "Services")}</div>
+            <h2 className="hl mt-2 text-[26px] font-bold">{t("كل اللي تحتاجه المنشأة قبل الزيارة، في مكان واحد", "Everything your facility needs before the visit, in one place")}</h2>
           </div>
           <div className="mt-10 grid border-t border-line sm:grid-cols-2 lg:grid-cols-3">
-            {SERVICES.map(([t, d], i) => (
-              <div key={t} className="border-b border-line py-7 sm:px-6 sm:[&:nth-child(odd)]:border-e lg:[&:nth-child(odd)]:border-e-0 lg:[&:not(:nth-child(3n))]:border-e">
+            {SERVICES.map((s, i) => (
+              <div key={s.en[0]} className="border-b border-line py-7 sm:px-6 sm:[&:nth-child(odd)]:border-e lg:[&:nth-child(odd)]:border-e-0 lg:[&:not(:nth-child(3n))]:border-e">
                 <div className="code text-[12px] text-accent">{String(i + 1).padStart(2, "0")}</div>
-                <h3 className="mt-2 text-[17px] font-bold">{t}</h3>
-                <p className="mt-2 text-[14px] leading-7 text-muted">{d}</p>
+                <h3 className="mt-2 text-[17px] font-bold">{s[lang][0]}</h3>
+                <p className="mt-2 text-[14px] leading-7 text-muted">{s[lang][1]}</p>
               </div>
             ))}
           </div>
@@ -122,26 +150,27 @@ export default function Landing() {
       <section id="how" className="scroll-mt-16 border-b border-line bg-paper">
         <div className="mx-auto max-w-6xl px-5 py-20">
           <div className="max-w-2xl">
-            <div className="eyebrow">كيف نعمل</div>
-            <h2 className="mt-2 text-[26px] font-bold leading-[1.6]">تبدأ بنفسك، ونكمل معك</h2>
+            <div className="eyebrow">{t("كيف نعمل", "How it works")}</div>
+            <h2 className="hl mt-2 text-[26px] font-bold">{t("تبدأ بنفسك، ونكمل معك", "You start, we finish it with you")}</h2>
             <p className="mt-3 text-[15px] leading-8 text-muted">
-              التقييم الذاتي يعطيك صورة أولية عن وضعك. البنود اللي تحتاج خبرة نكملها نحن، وبعدها تعرف بالضبط وش المطلوب للوصول.
+              {t("التقييم الذاتي يعطيك صورة أولية عن وضعك. البنود اللي تحتاج خبرة نكملها نحن، وبعدها تعرف بالضبط وش المطلوب للوصول.",
+                "The self-assessment gives you a first picture of where you stand. We complete the items that need expertise, and then you know exactly what it takes to get there.")}
             </p>
           </div>
           <ol className="mt-12 grid gap-8 md:grid-cols-4 md:gap-6">
-            {STEPS.map(([t, d], i) => (
-              <li key={t} className="relative">
+            {STEPS.map((s, i) => (
+              <li key={s.en[0]} className="relative">
                 <div className="flex items-center gap-3">
                   <span className="grid h-9 w-9 shrink-0 place-items-center border border-brand-700 text-[14px] font-semibold text-brand-700" style={{ fontFamily: "var(--font-latin)" }}>{i + 1}</span>
                   {i < STEPS.length - 1 && <span className="hidden h-px flex-1 bg-line-strong md:block" />}
                 </div>
-                <h3 className="mt-4 text-[16px] font-bold">{t}</h3>
-                <p className="mt-1.5 text-[14px] leading-7 text-muted">{d}</p>
+                <h3 className="mt-4 text-[16px] font-bold">{s[lang][0]}</h3>
+                <p className="mt-1.5 text-[14px] leading-7 text-muted">{s[lang][1]}</p>
               </li>
             ))}
           </ol>
           <div className="mt-12">
-            <Link href="/login?mode=up" className="btn btn-primary h-10 px-6">سجّل منشأتك وابدأ</Link>
+            <Link href="/login?mode=up" className="btn btn-primary h-10 px-6">{t("سجّل منشأتك وابدأ", "Register your facility and start")}</Link>
           </div>
         </div>
       </section>
@@ -150,32 +179,28 @@ export default function Landing() {
       <section id="who" className="scroll-mt-16 border-b border-line">
         <div className="mx-auto grid max-w-6xl gap-12 px-5 py-20 lg:grid-cols-2">
           <div>
-            <div className="eyebrow">لمن</div>
-            <h2 className="mt-2 text-[26px] font-bold leading-[1.6]">للمنشآت اللي تستعد للاعتماد أو لتجديده</h2>
+            <div className="eyebrow">{t("لمن", "Who it is for")}</div>
+            <h2 className="hl mt-2 text-[26px] font-bold">{t("للمنشآت اللي تستعد للاعتماد أو لتجديده", "For facilities preparing for accreditation or its renewal")}</h2>
             <div className="mt-8 divide-y divide-line border-y border-line">
               <div className="py-5">
-                <h3 className="text-[16px] font-bold">مراكز الأسنان</h3>
-                <p className="mt-1 text-[14px] leading-7 text-muted">على المعايير الوطنية لمراكز الأسنان.</p>
+                <h3 className="text-[16px] font-bold">{t("مراكز الأسنان", "Dental centers")}</h3>
+                <p className="mt-1 text-[14px] leading-7 text-muted">{t("على المعايير الوطنية لمراكز الأسنان.", "Against the national standards for dental centers.")}</p>
               </div>
               <div className="py-5">
-                <h3 className="text-[16px] font-bold">المجمعات الطبية</h3>
-                <p className="mt-1 text-[14px] leading-7 text-muted">مجمعات الأسنان والجلدية والتجميل، على معايير المراكز والمجمعات الطبية الخارجية.</p>
+                <h3 className="text-[16px] font-bold">{t("المجمعات الطبية", "Medical complexes")}</h3>
+                <p className="mt-1 text-[14px] leading-7 text-muted">{t("مجمعات الأسنان والجلدية والتجميل، على معايير المراكز والمجمعات الطبية الخارجية.", "Dental, dermatology and aesthetics complexes, against the standards for ambulatory care centers.")}</p>
               </div>
             </div>
           </div>
           <div>
-            <div className="eyebrow">ليش حلول الأسنان</div>
+            <div className="eyebrow">{t("ليش حلول الأسنان", "Why Dental Solutions")}</div>
             <div className="mt-6 space-y-7">
-              {[
-                ["من داخل القطاع", "نعرف تفاصيل العمل اليومي في العيادة، فنطلب منكم اللي يناسب واقعكم مو قوائم نظرية."],
-                ["نفس منهجية الاعتماد", "نقيس الجاهزية بنفس قواعد قرار الاعتماد، فالنسبة اللي تشوفها تعني شي فعلاً."],
-                ["كل شي محفوظ ومتابَع", "تقييماتكم وتقدّمكم في منصة واحدة تشوفونها وقت ما تبغون."],
-              ].map(([t, d]) => (
-                <div key={t} className="flex gap-4">
+              {WHY.map((w) => (
+                <div key={w.en[0]} className="flex gap-4">
                   <span className="mt-2 h-2 w-2 shrink-0 bg-accent" />
                   <div>
-                    <h3 className="text-[16px] font-bold">{t}</h3>
-                    <p className="mt-1 text-[14px] leading-7 text-muted">{d}</p>
+                    <h3 className="text-[16px] font-bold">{w[lang][0]}</h3>
+                    <p className="mt-1 text-[14px] leading-7 text-muted">{w[lang][1]}</p>
                   </div>
                 </div>
               ))}
@@ -189,14 +214,15 @@ export default function Landing() {
         <div className="mx-auto grid max-w-6xl gap-12 px-5 py-20 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
           <div>
             <div className="mb-5 h-px w-14 bg-accent-300" />
-            <h2 className="text-[28px] font-bold leading-[1.6]">خلّنا نبدأ</h2>
+            <h2 className="hl text-[28px] font-bold">{t("خلّنا نبدأ", "Let us get started")}</h2>
             <p className="mt-3 max-w-md text-[15px] leading-8 text-white/70">
-              اطلب زيارة تقييم لمنشأتك، أو عرضاً للوصول للاعتماد، أو اسألنا أي سؤال. نرد عليك على رقمك.
+              {t("اطلب زيارة تقييم لمنشأتك، أو عرضاً للوصول للاعتماد، أو اسألنا أي سؤال. نرد عليك على رقمك.",
+                "Request an assessment visit, a quote for the path to accreditation, or ask us anything. We will get back to you on your number.")}
             </p>
             {WHATSAPP && (
-              <a href={waLink("السلام عليكم، أبغى أستفسر عن تجهيز منشأتي للاعتماد")} target="_blank" rel="noopener noreferrer"
+              <a href={waLink(t("السلام عليكم، أبغى أستفسر عن تجهيز منشأتي للاعتماد", "Hello, I would like to ask about preparing my facility for accreditation"))} target="_blank" rel="noopener noreferrer"
                 className="mt-8 inline-flex items-center gap-3 border border-white/20 px-5 py-3 text-[14px] font-semibold hover:border-white/60">
-                واتساب <span className="code text-accent-300">{WHATSAPP}</span>
+                {t("واتساب", "WhatsApp")} <span className="code text-accent-300">{WHATSAPP}</span>
               </a>
             )}
           </div>
@@ -208,8 +234,8 @@ export default function Landing() {
 
       <footer className="bg-brand-900 text-white/45">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 border-t border-white/10 px-5 py-6 text-[12px]">
-          <span>حلول الأسنان للاستشارات وتطوير الأعمال</span>
-          <span>جهة استشارية مستقلة، غير تابعة للمركز السعودي لاعتماد المنشآت الصحية.</span>
+          <span>{t("حلول الأسنان للاستشارات وتطوير الأعمال", "Dental Solutions for Consulting and Business Development")}</span>
+          <span>{t("جهة استشارية مستقلة، غير تابعة للمركز السعودي لاعتماد المنشآت الصحية.", "An independent consulting firm, not affiliated with the Saudi Central Board for Accreditation of Healthcare Institutions.")}</span>
         </div>
       </footer>
     </div>

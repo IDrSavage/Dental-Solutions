@@ -5,18 +5,19 @@ import { useEffect, useState } from "react";
 import { SessionProvider, useSession } from "@/components/session";
 import { Brand } from "@/components/ui";
 import { supabase } from "@/lib/supabase";
-import { ROLE } from "@/lib/labels";
+import { LangToggle, useLang } from "@/components/lang";
 
 const NAV = [
-  { href: "/dashboard", label: "لوحة المتابعة" },
-  { href: "/clients", label: "العملاء والمنشآت" },
-  { href: "/requests", label: "الطلبات" },
-  { href: "/library", label: "مكتبة المعايير" },
-  { href: "/team", label: "فريق المكتب" },
+  { href: "/dashboard", ar: "لوحة المتابعة", en: "Dashboard" },
+  { href: "/clients", ar: "العملاء والمنشآت", en: "Clients and facilities" },
+  { href: "/requests", ar: "الطلبات", en: "Requests" },
+  { href: "/library", ar: "مكتبة المعايير", en: "Standards library" },
+  { href: "/team", ar: "فريق المكتب", en: "Office team" },
 ];
 
 function Shell({ children }: { children: React.ReactNode }) {
   const { s } = useSession();
+  const { t, L, lang } = useLang();
   const path = usePathname();
   const [fresh, setFresh] = useState(0);
   useEffect(() => {
@@ -36,24 +37,25 @@ function Shell({ children }: { children: React.ReactNode }) {
             {NAV.map((n) => (
               <Link key={n.href} href={n.href}
                 className={`flex items-center border-b-2 pt-0.5 text-[13.5px] font-semibold transition-colors ${isActive(n.href) ? "border-accent-300 text-white" : "border-transparent text-white/60 hover:text-white"}`}>
-                {n.label}{badge(n.href)}
+                {n[lang]}{badge(n.href)}
               </Link>
             ))}
           </nav>
           <div className="ms-auto flex items-center gap-4">
-            <div className="hidden text-left leading-tight sm:block">
+            <div className="hidden text-end leading-tight sm:block">
               <div className="text-[13px] font-semibold">{s.fullName}</div>
-              <div className="text-[11px] text-white/55">{ROLE[s.role]} · {s.orgName}</div>
+              <div className="text-[11px] text-white/55">{L.ROLE[s.role]} · {s.orgName}</div>
             </div>
+            <LangToggle tone="light" />
             <button className="border border-white/25 px-3 py-1 text-xs font-semibold text-white/80 hover:border-white/60 hover:text-white"
-              onClick={() => supabase().auth.signOut()}>خروج</button>
+              onClick={() => supabase().auth.signOut()}>{t("خروج", "Sign out")}</button>
           </div>
         </div>
         <nav className="flex gap-5 overflow-x-auto border-t border-white/10 px-4 md:hidden">
           {NAV.map((n) => (
             <Link key={n.href} href={n.href}
               className={`whitespace-nowrap border-b-2 py-2.5 text-[13px] font-semibold ${isActive(n.href) ? "border-accent-300 text-white" : "border-transparent text-white/60"}`}>
-              {n.label}{badge(n.href)}
+              {n[lang]}{badge(n.href)}
             </Link>
           ))}
         </nav>
@@ -61,8 +63,8 @@ function Shell({ children }: { children: React.ReactNode }) {
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 md:px-8">{children}</main>
       <footer className="no-print border-t border-line">
         <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-2 px-4 py-4 text-[11.5px] text-muted md:px-8">
-          <span>حلول الأسنان للاستشارات وتطوير الأعمال</span>
-          <span>لوحة المكتب · لا تحتوي بيانات مرضى</span>
+          <span>{t("حلول الأسنان للاستشارات وتطوير الأعمال", "Dental Solutions for Consulting and Business Development")}</span>
+          <span>{t("لوحة المكتب · لا تحتوي بيانات مرضى", "Office workspace · holds no patient data")}</span>
         </div>
       </footer>
     </div>
