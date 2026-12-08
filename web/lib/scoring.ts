@@ -12,7 +12,7 @@ export type Standard = {
 export type Sub = { id: string; standard_id: string; code: string; text_en: string; evidence_methods: string[]; sort_order: number };
 export type Resp = {
   id?: string; substandard_id: string; score: number | null; is_na: boolean; note: string | null;
-  document_status: string | null; document_location: string | null;
+  document_status: string | null; document_location: string | null; needs_consultant?: boolean;
 };
 
 export type StdScore = {

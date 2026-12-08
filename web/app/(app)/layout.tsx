@@ -1,14 +1,16 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import { SessionProvider, useSession } from "@/components/session";
 import { Brand } from "@/components/ui";
 import { supabase } from "@/lib/supabase";
 import { ROLE } from "@/lib/labels";
 
 const NAV = [
-  { href: "/", label: "لوحة المتابعة" },
+  { href: "/dashboard", label: "لوحة المتابعة" },
   { href: "/clients", label: "العملاء والمنشآت" },
+  { href: "/requests", label: "الطلبات" },
   { href: "/library", label: "مكتبة المعايير" },
   { href: "/team", label: "فريق المكتب" },
 ];
@@ -16,18 +18,25 @@ const NAV = [
 function Shell({ children }: { children: React.ReactNode }) {
   const { s } = useSession();
   const path = usePathname();
-  const isActive = (href: string) => (href === "/" ? path === "/" : path.startsWith(href)) ||
+  const [fresh, setFresh] = useState(0);
+  useEffect(() => {
+    supabase().from("service_requests").select("id", { count: "exact", head: true }).eq("status", "new")
+      .then(({ count }) => setFresh(count ?? 0));
+  }, [path]);
+  const badge = (href: string) => href === "/requests" && fresh > 0 &&
+    <span className="num ms-1.5 bg-accent-300 px-1.5 text-[11px] leading-[18px] text-brand-900">{fresh}</span>;
+  const isActive = (href: string) => path.startsWith(href) ||
     (href === "/clients" && (path.startsWith("/facilities") || path.startsWith("/assessments")));
   return (
     <div className="flex min-h-screen flex-col">
       <header className="no-print sticky top-0 z-40 bg-brand-900 text-white">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-8 px-4 md:px-8">
-          <Link href="/" className="shrink-0"><Brand tone="light" /></Link>
+          <Link href="/dashboard" className="shrink-0"><Brand tone="light" /></Link>
           <nav className="hidden h-full items-stretch gap-6 md:flex">
             {NAV.map((n) => (
               <Link key={n.href} href={n.href}
                 className={`flex items-center border-b-2 pt-0.5 text-[13.5px] font-semibold transition-colors ${isActive(n.href) ? "border-accent-300 text-white" : "border-transparent text-white/60 hover:text-white"}`}>
-                {n.label}
+                {n.label}{badge(n.href)}
               </Link>
             ))}
           </nav>
@@ -44,7 +53,7 @@ function Shell({ children }: { children: React.ReactNode }) {
           {NAV.map((n) => (
             <Link key={n.href} href={n.href}
               className={`whitespace-nowrap border-b-2 py-2.5 text-[13px] font-semibold ${isActive(n.href) ? "border-accent-300 text-white" : "border-transparent text-white/60"}`}>
-              {n.label}
+              {n.label}{badge(n.href)}
             </Link>
           ))}
         </nav>
@@ -53,7 +62,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       <footer className="no-print border-t border-line">
         <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-2 px-4 py-4 text-[11.5px] text-muted md:px-8">
           <span>حلول الأسنان للاستشارات وتطوير الأعمال</span>
-          <span>أداة داخلية للمستشارين · لا تحتوي بيانات مرضى</span>
+          <span>لوحة المكتب · لا تحتوي بيانات مرضى</span>
         </div>
       </footer>
     </div>

@@ -23,7 +23,9 @@ begin
 
   select org_id into v_org from org_members where user_id = v_user order by created_at limit 1;
   if v_org is null then
-    insert into organizations (name) values ('حلول الأسنان للاستشارات وتطوير الأعمال') returning id into v_org;
+    insert into organizations (name, accepts_clients)
+    values ('حلول الأسنان للاستشارات وتطوير الأعمال', not exists (select 1 from organizations where accepts_clients))
+    returning id into v_org;
     insert into org_members (org_id, user_id, role) values (v_org, v_user, 'owner');
   end if;
 

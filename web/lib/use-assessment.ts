@@ -4,7 +4,7 @@ import { errMsg, supabase } from "@/lib/supabase";
 import { computeReadiness, type Chapter, type Program, type Resp, type Standard, type Sub } from "@/lib/scoring";
 
 export type AsmHead = {
-  id: string; title: string | null; type: string; status: string; facility_id: string; org_id: string;
+  id: string; title: string | null; type: string; status: string; facility_id: string; org_id: string; by_client: boolean;
   started_at: string | null; completed_at: string | null; created_at: string;
   facilities: { name: string; facility_type: string; city: string | null; target_survey_date: string | null; clients: { name: string } | null } | null;
   standard_programs: Program | null;
@@ -25,7 +25,7 @@ export function useAssessment(id: string) {
   const load = useCallback(async () => {
     const sb = supabase();
     const { data: h, error: he } = await sb.from("assessments")
-      .select("id, title, type, status, facility_id, org_id, started_at, completed_at, created_at, facilities(name, facility_type, city, target_survey_date, clients(name)), standard_programs(id, code, name_ar, name_en, edition, pass_threshold_pct, core_must_be_full, min_standard_pct)")
+      .select("id, title, type, status, facility_id, org_id, by_client, started_at, completed_at, created_at, facilities(name, facility_type, city, target_survey_date, clients(name)), standard_programs(id, code, name_ar, name_en, edition, pass_threshold_pct, core_must_be_full, min_standard_pct)")
       .eq("id", id).maybeSingle();
     if (he) return setErr(errMsg(he));
     if (!h) return setErr("التقييم غير موجود أو ما عندك صلاحية عليه");
@@ -34,7 +34,7 @@ export function useAssessment(id: string) {
     const [ch, ac, rs, ai] = await Promise.all([
       sb.from("chapters").select("id, code, title_ar, title_en, sort_order, linked_service").eq("program_id", pid).order("sort_order"),
       sb.from("assessment_chapters").select("chapter_id, is_applicable").eq("assessment_id", id),
-      sb.from("assessment_responses").select("id, substandard_id, score, is_na, note, document_status, document_location").eq("assessment_id", id).range(0, 4999),
+      sb.from("assessment_responses").select("id, substandard_id, score, is_na, note, document_status, document_location, needs_consultant").eq("assessment_id", id).range(0, 4999),
       sb.from("action_items").select("substandard_id").eq("assessment_id", id).neq("status", "cancelled").range(0, 4999),
     ]);
     const e1 = ch.error || ac.error || rs.error || ai.error;

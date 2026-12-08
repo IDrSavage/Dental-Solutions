@@ -1,13 +1,14 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { errMsg, supabase } from "@/lib/supabase";
 import { Brand } from "@/components/ui";
 
-const PROGRAMS: [string, string, string][] = [
-  ["DENTAL 2022", "المعايير الوطنية لمراكز الأسنان", "78 معياراً"],
-  ["AMBULATORY", "المعايير الوطنية للمراكز والمجمعات الطبية الخارجية", "133 معياراً"],
-  ["THRESHOLD", "حد الاجتياز مع اكتمال المعايير الأساسية", "75%"],
+const POINTS: [string, string][] = [
+  ["01", "قيّم منشأتك بنفسك على معايير الاعتماد"],
+  ["02", "اعرف مستواك وكم باقي لك"],
+  ["03", "نكمل معك حتى يوم الزيارة"],
 ];
 
 export default function LoginPage() {
@@ -19,6 +20,10 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ t: "err" | "ok"; m: string } | null>(null);
 
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get("mode") === "up") setMode("up");
+  }, []);
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true); setMsg(null);
@@ -27,14 +32,14 @@ export default function LoginPage() {
       const { error } = await sb.auth.signInWithPassword({ email, password });
       setBusy(false);
       if (error) return setMsg({ t: "err", m: errMsg(error) });
-      router.replace("/");
+      router.replace("/start");
     } else {
       const { data, error } = await sb.auth.signUp({
-        email, password, options: { data: { full_name: name }, emailRedirectTo: `${location.origin}/` },
+        email, password, options: { data: { full_name: name }, emailRedirectTo: `${location.origin}/start` },
       });
       setBusy(false);
       if (error) return setMsg({ t: "err", m: errMsg(error) });
-      if (data.session) router.replace("/");
+      if (data.session) router.replace("/start");
       else setMsg({ t: "ok", m: "تم إنشاء الحساب. افتح الرسالة اللي وصلت بريدك لتأكيده ثم سجّل دخول." });
     }
   }
@@ -45,22 +50,21 @@ export default function LoginPage() {
       <aside className="relative flex flex-col justify-between gap-10 overflow-hidden bg-brand-900 px-8 py-10 text-white lg:px-14 lg:py-14">
         <div className="pointer-events-none absolute inset-0 opacity-[.06]"
           style={{ backgroundImage: "linear-gradient(to left, #fff 1px, transparent 1px), linear-gradient(to bottom, #fff 1px, transparent 1px)", backgroundSize: "56px 56px" }} />
-        <div className="relative"><Brand tone="light" size="lg" /></div>
+        <Link href="/" className="relative"><Brand tone="light" size="lg" /></Link>
         <div className="relative max-w-md">
           <div className="mb-6 h-px w-14 bg-accent-300" />
-          <h1 className="text-[24px] font-bold leading-[1.6] lg:text-[29px]">جاهزية اعتماد سباهي لمراكز الأسنان والمجمعات الطبية</h1>
+          <h1 className="text-[24px] font-bold leading-[1.6] lg:text-[29px]">نجهّز منشأتك لاعتماد سباهي، من أول تقييم إلى يوم الزيارة</h1>
           <p className="mt-4 text-[14px] leading-7 text-white/65">
-            منصة عمل مستشاري المكتب: تقييم المنشأة بنداً بنداً، وحساب نسبة الجاهزية بمنهجية سباهي، وخطة عمل لإغلاق الفجوات قبل الزيارة.
+            لمراكز الأسنان والمجمعات الطبية. ابدأ بتقييم منشأتك بنفسك، وفريقنا يكمل معك.
           </p>
-          <dl className="mt-10 hidden border-y border-white/10 text-[13px] lg:block">
-            {PROGRAMS.map(([k, l, v], i) => (
-              <div key={k} className={`flex items-baseline gap-4 py-3.5 ${i ? "border-t border-white/10" : ""}`}>
-                <dt className="code w-28 shrink-0 text-[11px] text-accent-300">{k}</dt>
-                <dd className="flex-1 text-white/80">{l}</dd>
-                <dd className="num whitespace-nowrap text-white/50">{v}</dd>
-              </div>
+          <ol className="mt-10 hidden border-y border-white/10 text-[14px] lg:block">
+            {POINTS.map(([k, l], i) => (
+              <li key={k} className={`flex items-baseline gap-4 py-3.5 ${i ? "border-t border-white/10" : ""}`}>
+                <span className="code w-8 shrink-0 text-[11px] text-accent-300">{k}</span>
+                <span className="flex-1 text-white/80">{l}</span>
+              </li>
             ))}
-          </dl>
+          </ol>
         </div>
         <div className="relative hidden text-[12px] text-white/40 lg:block">حلول الأسنان للاستشارات وتطوير الأعمال</div>
       </aside>
@@ -72,19 +76,19 @@ export default function LoginPage() {
             {(["in", "up"] as const).map((m) => (
               <button key={m} type="button" role="tab" aria-selected={mode === m} className="tab text-[14px]"
                 onClick={() => { setMode(m); setMsg(null); }}>
-                {m === "in" ? "تسجيل الدخول" : "حساب جديد"}
+                {m === "in" ? "تسجيل الدخول" : "سجّل منشأتك"}
               </button>
             ))}
           </div>
-          <h2 className="text-xl font-bold">{mode === "in" ? "الدخول إلى المنصة" : "حساب مستشار جديد"}</h2>
+          <h2 className="text-xl font-bold">{mode === "in" ? "الدخول إلى المنصة" : "حساب جديد لمنشأتك"}</h2>
           <p className="mb-7 mt-1.5 text-[13px] text-muted">
-            {mode === "in" ? "ادخل ببريدك وكلمة المرور." : "يُضاف المستشار لفريق المكتب من صفحة «فريق المكتب» بعد تسجيله."}
+            {mode === "in" ? "ادخل ببريدك وكلمة المرور." : "أنشئ الحساب، وبعدها تسجّل بيانات منشأتك وتبدأ التقييم."}
           </p>
           <form onSubmit={submit} className="space-y-4">
             {mode === "up" && (
               <div>
-                <label className="label">الاسم</label>
-                <input className="input" value={name} onChange={(e) => setName(e.target.value)} required placeholder="د. ..." />
+                <label className="label">اسمك</label>
+                <input className="input" value={name} onChange={(e) => setName(e.target.value)} required />
               </div>
             )}
             <div>
@@ -99,7 +103,7 @@ export default function LoginPage() {
             {msg && <div className={`border-s-2 px-3 py-2 text-sm ${msg.t === "err" ? "border-bad bg-bad-soft text-bad" : "border-ok bg-ok-soft text-ok"}`}>{msg.m}</div>}
             <button className="btn btn-primary h-10 w-full" disabled={busy}>{busy ? "..." : mode === "in" ? "دخول" : "إنشاء الحساب"}</button>
           </form>
-          <p className="mt-10 border-t border-line pt-4 text-[11.5px] text-muted">المنصة للمستشارين فقط ولا تحتوي بيانات مرضى.</p>
+          <p className="mt-10 border-t border-line pt-4 text-[11.5px] text-muted">المنصة لا تطلب ولا تحفظ أي بيانات مرضى. <Link href="/" className="text-brand-700 hover:underline">الصفحة الرئيسية</Link></p>
         </div>
       </div>
     </div>

@@ -15,7 +15,7 @@ type Fac = {
   clients: { id: string; name: string } | null; facility_services: { service: string }[];
   facility_members: { user_id: string; profiles: { full_name: string; email: string | null } | null }[];
 };
-type Asm = { id: string; title: string | null; type: string; status: string; started_at: string | null; created_at: string;
+type Asm = { id: string; title: string | null; type: string; status: string; started_at: string | null; created_at: string; by_client: boolean;
   standard_programs: { name_ar: string | null } | null };
 type Ready = { assessment_id: string; overall_pct: number | null; would_pass: boolean; unanswered_items: number; core_gaps: number; standards_below_min: number };
 
@@ -36,7 +36,7 @@ export default function FacilityPage() {
     const sb = supabase();
     const [fr, ar, rr] = await Promise.all([
       sb.from("facilities").select("id, name, facility_type, city, moh_license_no, cbahi_registration_no, target_survey_date, org_id, clients(id, name), facility_services(service), facility_members(user_id, profiles(full_name, email))").eq("id", id).maybeSingle(),
-      sb.from("assessments").select("id, title, type, status, started_at, created_at, standard_programs(name_ar)").eq("facility_id", id).order("created_at", { ascending: false }),
+      sb.from("assessments").select("id, title, type, status, started_at, created_at, by_client, standard_programs(name_ar)").eq("facility_id", id).order("created_at", { ascending: false }),
       sb.from("v_assessment_readiness").select("assessment_id, overall_pct, would_pass, unanswered_items, core_gaps, standards_below_min").eq("facility_id", id),
     ]);
     const e = fr.error || ar.error || rr.error;
@@ -135,7 +135,7 @@ export default function FacilityPage() {
             <div key={a.id} className="flex flex-wrap items-center gap-5 px-5 py-4">
               <div className="min-w-48 flex-1">
                 <Link href={`/assessments/${a.id}`} className="font-semibold text-brand-700 hover:underline">{a.title}</Link>
-                <div className="text-xs text-muted">{ASSESSMENT_TYPE[a.type]} - {ASSESSMENT_STATUS[a.status]} - {fmtDate(a.started_at ?? a.created_at)} - {a.standard_programs?.name_ar}</div>
+                <div className="text-xs text-muted">{a.by_client ? <span className="font-semibold text-accent">تقييم ذاتي من العميل</span> : ASSESSMENT_TYPE[a.type]} - {ASSESSMENT_STATUS[a.status]} - {fmtDate(a.started_at ?? a.created_at)} - {a.standard_programs?.name_ar}</div>
               </div>
               <div className="w-44"><Pct value={r?.overall_pct ?? null} /><Bar value={r?.overall_pct ?? null} className="mt-1.5" /></div>
               <Verdict pass={!!r?.would_pass} hasData={r?.overall_pct != null} incomplete={(r?.unanswered_items ?? 0) > 0} />

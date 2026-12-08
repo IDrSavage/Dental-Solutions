@@ -8,7 +8,7 @@ import { FACILITY_TYPE, fmtDate } from "@/lib/labels";
 
 type Client = {
   id: string; name: string; cr_number: string | null; contact_name: string | null; contact_phone: string | null;
-  contact_email: string | null; notes: string | null;
+  contact_email: string | null; notes: string | null; source?: string;
   facilities: { id: string; name: string; facility_type: string; city: string | null; target_survey_date: string | null }[];
 };
 
@@ -23,7 +23,7 @@ export default function Clients() {
 
   const load = useCallback(async () => {
     const { data, error } = await supabase().from("clients")
-      .select("id, name, cr_number, contact_name, contact_phone, contact_email, notes, facilities(id, name, facility_type, city, target_survey_date)")
+      .select("id, name, cr_number, contact_name, contact_phone, contact_email, notes, source, facilities(id, name, facility_type, city, target_survey_date)")
       .order("created_at");
     if (error) return setErr(errMsg(error));
     setList(data as Client[]);
@@ -58,14 +58,14 @@ export default function Clients() {
             <div key={c.id} className="card">
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4">
                 <div>
-                  <div className="display text-base font-bold">{c.name}</div>
+                  <div className="display text-base font-bold">{c.name}{c.source === "self" && <span className="chip mr-2 bg-accent-100 align-middle text-[11px] font-semibold text-accent">سجّل بنفسه</span>}</div>
                   <div className="mt-1 text-xs text-muted">
                     {[c.cr_number && `سجل تجاري ${c.cr_number}`, c.contact_name, c.contact_phone].filter(Boolean).join(" - ") || "بدون بيانات تواصل"}
                   </div>
                 </div>
                 {owner && (
                   <div className="flex gap-2">
-                    <button className="btn btn-ghost" onClick={() => setEdit({ ...blank, ...Object.fromEntries(Object.entries(c).map(([k, v]) => [k, v ?? ""])) as typeof blank, id: c.id })}>تعديل</button>
+                    <button className="btn btn-ghost" onClick={() => setEdit({ ...(Object.fromEntries(Object.keys(blank).map((k) => [k, (c as unknown as Record<string, string | null>)[k] ?? ""])) as typeof blank), id: c.id })}>تعديل</button>
                     <Link className="btn btn-primary" href={`/facilities/new?client=${c.id}`}>+ منشأة</Link>
                   </div>
                 )}

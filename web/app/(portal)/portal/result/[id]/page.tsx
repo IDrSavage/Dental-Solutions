@@ -1,0 +1,87 @@
+"use client";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useAssessment } from "@/lib/use-assessment";
+import { UpgradeCta } from "@/components/upgrade-cta";
+import { BackLink, Bar, ErrorBox, Loading, Notice, Pct, SectionTitle, Stat, StatRow } from "@/components/ui";
+
+/** مستوى العميل حسب تقييمه الذاتي */
+export default function SelfResult() {
+  const { id } = useParams<{ id: string }>();
+  const A = useAssessment(id);
+  if (!A.loaded) return A.err ? <ErrorBox msg={A.err} /> : <Loading />;
+  const head = A.head!, R = A.readiness!;
+  const threshold = R.threshold;
+
+  let full = 0, partial = 0, none = 0, needs = 0;
+  for (const r of A.responses.values()) {
+    if (r.needs_consultant) needs++;
+    else if (!r.is_na && r.score === 2) full++;
+    else if (!r.is_na && r.score === 1) partial++;
+    else if (!r.is_na && r.score === 0) none++;
+  }
+  const coreGaps = R.coreGaps.length;
+  const level =
+    R.overall == null ? { t: "ما بدأت التقييم بعد", c: "text-muted" }
+    : R.overall >= threshold && coreGaps === 0 ? { t: "ضمن حد الاعتماد مبدئياً", c: "text-ok" }
+    : R.overall >= threshold ? { t: "النسبة جيدة، لكن فيه معايير أساسية لازم تكتمل", c: "text-warn" }
+    : R.overall >= 50 ? { t: "قريب من حد الاعتماد", c: "text-warn" }
+    : { t: "تحتاج عمل قبل الاعتماد", c: "text-bad" };
+
+  return (
+    <>
+      <BackLink href="/portal" label="منشأتي" />
+      <div className="mt-2 mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
+        <div>
+          <div className="eyebrow">مستوى الجاهزية · حسب تقييمك الذاتي</div>
+          <h1 className="mt-1 text-2xl font-bold">{head.facilities?.name}</h1>
+        </div>
+        <Link href={`/portal/assessment/${id}`} className="btn btn-ghost">{R.unanswered > 0 ? "كمّل التقييم" : "عدّل إجاباتك"}</Link>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <div className="card p-6 sm:p-8">
+          <div className="flex flex-wrap items-end gap-4">
+            <Pct value={R.overall} threshold={threshold} className="text-6xl" />
+            <div className={`pb-2 text-[15px] font-semibold ${level.c}`}>{level.t}</div>
+          </div>
+          <Bar value={R.overall} threshold={threshold} className="mt-5 h-2.5" />
+          <div className="mt-2 flex justify-between text-[11.5px] text-muted"><span>0%</span><span>حد الاعتماد {threshold}%</span><span>100%</span></div>
+          {R.unanswered > 0 && (
+            <div className="mt-6">
+              <Notice tone="warn">
+                باقي {R.unanswered} بند بدون إجابة{needs > 0 ? `، منها ${needs} علّمتها «يحتاج مستشار»` : ""}.
+                النسبة محسوبة على البنود اللي جاوبت عليها فقط، وتتغير لما تكتمل.
+              </Notice>
+            </div>
+          )}
+        </div>
+        <UpgradeCta facilityId={head.facility_id} facilityName={head.facilities?.name ?? ""} />
+      </div>
+
+      <div className="mt-6">
+        <StatRow>
+          <Stat label="بنود مستوفاة" value={full} tone="text-ok" />
+          <Stat label="مستوفاة جزئياً" value={partial} tone="text-warn" />
+          <Stat label="غير مستوفاة" value={none} tone="text-bad" />
+          <Stat label="تحتاج مستشار" value={needs} hint={coreGaps ? `${coreGaps} معيار أساسي غير مكتمل` : undefined} />
+        </StatRow>
+      </div>
+
+      <SectionTitle>حسب المجال</SectionTitle>
+      <div className="card divide-y divide-line">
+        {R.byChapter.filter((c) => c.applicable).map((c) => (
+          <div key={c.chapter.id} className="grid items-center gap-x-6 gap-y-1.5 px-5 py-3.5 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_5rem]">
+            <div className="text-[14px] font-semibold">{c.chapter.title_ar ?? c.chapter.title_en}</div>
+            <Bar value={c.pct} threshold={threshold} />
+            <div className="text-[13px] sm:text-left">
+              <Pct value={c.pct} threshold={threshold} />
+              {c.unanswered > 0 && <span className="ms-2 text-[11px] text-muted">باقي {c.unanswered}</span>}
+            </div>
+          </div>
+        ))}
+      </div>
+      {A.err && <div className="mt-4"><ErrorBox msg={A.err} /></div>}
+    </>
+  );
+}

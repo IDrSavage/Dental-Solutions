@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { errMsg, supabase } from "@/lib/supabase";
 
-export default function Onboarding() {
+/** أول تشغيل فقط: ما فيه مكتب في قاعدة البيانات، فأول حساب ينشئه ويصير مديره */
+export default function Setup() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -23,7 +24,7 @@ export default function Onboarding() {
     const { error } = await supabase().rpc("create_organization", { p_name: name });
     setBusy(false);
     if (error) return setErr(errMsg(error));
-    router.replace("/");
+    router.replace("/dashboard");
   }
 
   return (
@@ -43,8 +44,8 @@ export default function Onboarding() {
           <div className="font-semibold text-ink">أو انضم لمكتب موجود</div>
           اطلب من مدير المكتب يضيف بريدك <span className="en font-semibold text-ink">{email}</span> من صفحة الفريق، ثم حدّث هذه الصفحة.
           <div className="mt-3 flex gap-2">
-            <button className="btn btn-ghost" onClick={() => router.replace("/")}>تحديث</button>
-            <button className="btn btn-ghost" onClick={() => supabase().auth.signOut().then(() => router.replace("/login"))}>تسجيل خروج</button>
+            <button className="btn btn-ghost" onClick={() => router.replace("/start")}>تحديث</button>
+            <button className="btn btn-ghost" onClick={() => supabase().auth.signOut().then(() => router.replace("/"))}>تسجيل خروج</button>
           </div>
         </div>
       </div>

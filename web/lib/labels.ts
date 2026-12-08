@@ -90,3 +90,24 @@ export function daysUntil(d?: string | null) {
   if (!d) return null;
   return Math.ceil((new Date(d).getTime() - Date.now()) / 86400000);
 }
+
+export const REQUEST_KIND: Record<string, string> = {
+  visit: "زيارة تقييم",
+  upgrade: "الوصول للاعتماد",
+  consult: "استفسار",
+};
+
+export const REQUEST_STATUS: Record<string, string> = {
+  new: "جديد",
+  contacted: "تم التواصل",
+  scheduled: "تم تحديد موعد",
+  done: "منجز",
+  closed: "مغلق",
+};
+
+/** 966551234567 → 055 123 4567 */
+export function fmtPhone(p?: string | null) {
+  if (!p) return "-";
+  const d = p.startsWith("966") ? "0" + p.slice(3) : p;
+  return d.length === 10 ? `${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}` : d;
+}

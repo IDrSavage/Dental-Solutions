@@ -29,7 +29,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       .from("org_members").select("org_id, role, organizations(name)")
       .eq("user_id", user.id).order("created_at").limit(1).maybeSingle();
     if (error) { setErr(error.message); return; }
-    if (!mem) { router.replace("/onboarding"); return; }
+    if (!mem) { router.replace("/start"); return; }
     const { data: prof } = await sb.from("profiles").select("full_name").eq("id", user.id).maybeSingle();
     const org = mem.organizations as unknown as { name: string } | null;
     setS({

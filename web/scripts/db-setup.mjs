@@ -56,6 +56,7 @@ try {
   } else {
     await run("0001_init", "supabase/migrations/0001_init.sql");
     await run("0002_app", "supabase/migrations/0002_app.sql");
+    await run("0003_clients", "supabase/migrations/0003_clients.sql");
     // مكتبة المعايير قابلة لإعادة التشغيل (تحدّث النص لو تغير)
     await run("seed_standards", "data-private/seed_standards.sql", { once: false });
     const c = await client.query("select (select count(*) from standards) s, (select count(*) from substandards) ss, (select count(*) from required_documents) d");

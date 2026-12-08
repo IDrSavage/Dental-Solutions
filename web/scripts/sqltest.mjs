@@ -28,6 +28,7 @@ await db.exec(`
 // pgcrypto غير موجود في PGlite، و gen_random_uuid() موجودة أصلاً في Postgres 13+
 await db.exec(read("supabase/migrations/0001_init.sql").replace(/create extension if not exists pgcrypto;/, ""));
 await db.exec(read("supabase/migrations/0002_app.sql"));
+await db.exec(read("supabase/migrations/0003_clients.sql"));
 const seedPath = "data-private/seed_standards.sql";
 if (existsSync(path.join(root, seedPath))) await db.exec(read(seedPath));
 await db.exec(read("supabase/demo.sql"));
@@ -44,10 +45,13 @@ ok((await cnt("select count(*) n from standards where is_core")) === 5, "5 core 
 const OWNER = "11111111-1111-1111-1111-111111111111";
 const CONS = "22222222-2222-2222-2222-222222222222";
 const OTHER = "33333333-3333-3333-3333-333333333333";
+const CLIENT = "44444444-4444-4444-4444-444444444444";
+const CLIENT2 = "55555555-5555-5555-5555-555555555555";
 await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values
   ('${OWNER}', 'owner@test.sa', '{"full_name":"مدير تجريبي"}'),
-  ('${CONS}', 'cons@test.sa', '{}'), ('${OTHER}', 'other@test.sa', '{}')`);
-ok((await cnt("select count(*) n from profiles")) === 3, "profiles auto-created by trigger");
+  ('${CONS}', 'cons@test.sa', '{}'), ('${OTHER}', 'other@test.sa', '{}'),
+  ('${CLIENT}', 'clinic@test.sa', '{}'), ('${CLIENT2}', 'clinic2@test.sa', '{}')`);
+ok((await cnt("select count(*) n from profiles")) === 5, "profiles auto-created by trigger");
 
 const msg = (await one("select seed_demo('owner@test.sa') m")).m;
 ok(msg.startsWith("تم"), "seed_demo: " + msg);
@@ -87,11 +91,83 @@ await as(CONS, async () => {
 await as(OTHER, async () => {
   ok((await cnt("select count(*) n from facilities")) === 0, "outsider sees no facilities");
   ok((await cnt("select count(*) n from assessment_responses")) === 0, "outsider sees no responses");
-  const org = (await one("select create_organization('مكتب آخر') id")).id;
-  ok(!!org, "outsider can create own office");
   let blocked = false;
-  try { await db.query("select create_organization('ثاني')"); } catch { blocked = true; }
-  ok(blocked, "cannot create a second office");
+  try { await db.query("select create_organization('مكتب آخر')"); } catch { blocked = true; }
+  ok(blocked, "nobody can create a second office");
+  ok((await one("select office_exists() x")).x === true, "office_exists() true once the office is set up");
+});
+
+// ---------------- جهة العميل ----------------
+const throws = async (sql, params) => { try { await db.query(sql, params); return false; } catch { return true; } };
+let clientFac, selfAsm, officeAsm;
+await as(CLIENT, async () => {
+  ok(await throws("select register_client('ع', 'أحمد', '0551234567', 'عيادة', 'dental_center', 'الرياض', '{dental}')"), "register_client rejects a 1-letter name");
+  ok(await throws("select register_client('عيادات النخبة', 'أحمد', '12345', 'عيادة النخبة', 'dental_center', 'الرياض', '{dental}')"), "register_client rejects a bad phone");
+  clientFac = (await one("select register_client('عيادات النخبة', 'أحمد', '0551234567', 'عيادة النخبة', 'dental_center', 'الرياض', '{dental}') id")).id;
+  ok(!!clientFac, "client registers own facility");
+  ok(await throws("select register_client('ثاني', 'أحمد', '0551234567', 'ثانية', 'dental_center', null, '{dental}')"), "client cannot register twice");
+  ok((await one("select contact_phone p from my_client()")).p === "966551234567", "phone normalised to 9665xxxxxxxx");
+  ok((await cnt("select count(*) n from facilities")) === 1, "client sees only own facility");
+  ok((await cnt("select count(*) n from clients")) === 0, "client cannot read the clients table (office notes)");
+  ok((await one("select name from my_client()")).name === "عيادات النخبة", "client reads own name via my_client()");
+  ok((await cnt("select count(*) n from assessments")) === 0, "client sees no office assessments");
+  ok((await cnt("select count(*) n from action_items")) === 0, "client sees no action items");
+  ok((await cnt("select count(*) n from org_members")) === 0, "client sees no office members");
+  selfAsm = (await one("select start_self_assessment($1) id", [clientFac])).id;
+  ok(selfAsm === (await one("select start_self_assessment($1) id", [clientFac])).id, "start_self_assessment reuses the open one");
+  const a = await one("select org_id, facility_id from assessments where id = $1", [selfAsm]);
+  const subs = (await db.query(`select ss.id from substandards ss join standards s on s.id = ss.standard_id
+    join chapters c on c.id = s.chapter_id join assessments a on a.program_id = c.program_id where a.id = $1 limit 3`, [selfAsm])).rows;
+  await db.query("insert into assessment_responses (org_id, facility_id, assessment_id, substandard_id, score) values ($1, $2, $3, $4, 2)", [a.org_id, a.facility_id, selfAsm, subs[0].id]);
+  await db.query("insert into assessment_responses (org_id, facility_id, assessment_id, substandard_id, needs_consultant) values ($1, $2, $3, $4, true)", [a.org_id, a.facility_id, selfAsm, subs[1].id]);
+  ok((await cnt("select count(*) n from assessment_responses")) === 2, "client saves self-assessment answers");
+  ok((await cnt("select count(*) n from v_assessment_readiness")) === 1, "client sees own readiness");
+  ok(await throws("update assessments set by_client = false where id = $1", [selfAsm]) || (await cnt("select count(*) n from assessments where not by_client")) === 0, "client cannot flip assessment to office");
+  ok(await throws("select create_assessment($1, 'baseline', 'x')", [clientFac]), "client cannot create office assessments");
+  ok(await throws("insert into facilities (org_id, client_id, name, facility_type) select org_id, client_id, 'x', 'dental_center' from facilities limit 1"), "client cannot insert facilities directly");
+  const req = (await one("select submit_request('visit', 'أحمد', '0551234567', null, null, null, 'نبي زيارة') id")).id;
+  ok(!!req, "client submits a visit request");
+  ok((await cnt("select count(*) n from my_requests()")) === 1, "client sees own request status via my_requests()");
+  ok(await throws("select staff_note from service_requests") || (await cnt("select count(*) n from service_requests")) === 0, "client cannot read request rows (staff notes)");
+});
+
+await as(CLIENT2, async () => {
+  ok((await cnt("select count(*) n from facilities")) === 0, "another client sees nothing");
+  ok((await cnt("select count(*) n from assessment_responses")) === 0, "another client sees no answers");
+  ok((await cnt("select count(*) n from service_requests")) === 0, "another client sees no requests");
+  ok(await throws("select start_self_assessment($1)", [clientFac]), "another client cannot start an assessment on it");
+  const a = await one("select 1 x");
+  ok(await throws("insert into assessment_responses (org_id, facility_id, assessment_id, substandard_id, score) select org_id, facility_id, id, (select id from substandards limit 1), 2 from assessments where id = $1", [selfAsm])
+     || (await cnt("select count(*) n from assessment_responses")) === 0, "another client cannot write into it");
+  void a;
+});
+
+await db.exec("set role anon");
+ok(!!(await one("select submit_request('consult', 'زائر', '966500000001', 'v@x.sa', 'مجمع', 'جدة', 'استفسار') id")).id, "anon submits a request from the site");
+ok(await throws("select submit_request('consult', 'زائر', 'abc')"), "anon request with bad phone rejected");
+await db.query("select submit_request('consult', 'زائر', '0500000001')");
+await db.query("select submit_request('consult', 'زائر', '0500000001')");
+ok(await throws("select submit_request('consult', 'زائر', '0500000001')"), "4th request from same phone in an hour rejected");
+ok(await throws("select count(*) from service_requests"), "anon cannot read requests");
+ok(await throws("select register_client('a','b','0551234567','c','dental_center',null,'{}')"), "anon cannot register a client");
+await db.exec("reset role");
+
+await as(OWNER, async () => {
+  ok((await cnt("select count(*) n from service_requests")) === 4, "office sees all requests");
+  const pr = await one("select facility_id, source, facility_name from service_requests where kind = 'visit'");
+  ok(pr.facility_id === clientFac && pr.source === "portal" && pr.facility_name === "عيادة النخبة", "portal request linked to client facility");
+  ok((await cnt("select count(*) n from facilities")) === 3, "office sees the self-registered facility");
+  ok((await cnt("select count(*) n from assessment_responses where needs_consultant")) === 1, "office sees needs-consultant items");
+  officeAsm = (await one("select create_assessment($1, 'baseline', 'زيارة تقييم') id", [clientFac])).id;
+  ok(!!officeAsm, "office starts its own assessment on the client facility (visit)");
+  await db.query("update service_requests set status = 'contacted' where kind = 'visit'");
+  ok((await cnt("select count(*) n from service_requests where status = 'contacted'")) === 1, "office updates request status");
+});
+await as(CLIENT, async () => {
+  ok((await cnt("select count(*) n from assessments")) === 1, "client still sees only the self-assessment, not the office visit");
+});
+await as(CONS, async () => {
+  ok((await cnt("select count(*) n from facilities")) === 1, "consultant still sees only assigned facility");
 });
 
 await db.exec("set role anon");
